@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 
 namespace RepoAuditor.Cli.Tools;
@@ -14,9 +15,15 @@ public interface IProcessRunner
     ProcessResult Run(string tool, IReadOnlyList<string> arguments, string? workingDirectory = null);
 }
 
-public sealed class ProcessRunner : IProcessRunner
+public sealed class ProcessRunner(TimeSpan limit) : IProcessRunner
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(30);
+    /// <summary>No process may take longer: a check that needs one that does is not verified.</summary>
+    public static readonly TimeSpan DefaultLimit = TimeSpan.FromMinutes(30);
+
+    public ProcessRunner()
+        : this(DefaultLimit)
+    {
+    }
 
     public ProcessResult Run(string tool, IReadOnlyList<string> arguments, string? workingDirectory = null)
     {
@@ -59,13 +66,24 @@ public sealed class ProcessRunner : IProcessRunner
             process.StandardInput.Close();
             var output = process.StandardOutput.ReadToEndAsync();
             var error = process.StandardError.ReadToEndAsync();
-            if (!process.WaitForExit(Timeout))
+            var clock = Stopwatch.StartNew();
+            if (!process.WaitForExit(limit))
             {
                 process.Kill(entireProcessTree: true);
-                throw new ToolUnavailableException($"'{tool}' did not finish within {Timeout.TotalMinutes} minutes.");
+                throw TooSlow(tool);
+            }
+
+            // A process that it left behind can keep the output open after it ends.
+            var left = limit - clock.Elapsed;
+            if (!Task.WhenAll(output, error).Wait(left > TimeSpan.Zero ? left : TimeSpan.Zero))
+            {
+                throw TooSlow(tool);
             }
 
             return new ProcessResult(process.ExitCode, output.GetAwaiter().GetResult(), error.GetAwaiter().GetResult());
         }
     }
+
+    private ToolUnavailableException TooSlow(string tool) =>
+        new(string.Create(CultureInfo.InvariantCulture, $"'{tool}' did not finish within {limit.TotalMinutes:0.##} minutes."));
 }

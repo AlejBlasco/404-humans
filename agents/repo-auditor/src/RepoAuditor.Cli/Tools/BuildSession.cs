@@ -20,10 +20,18 @@ public sealed record VulnerablePackage(string Source, string Name, string Severi
 /// session only exists when the user allowed it. A failure of the environment, such as a missing SDK or
 /// an unreachable service, is reported as an unavailable tool and never as a finding.
 /// </summary>
-public sealed partial class BuildSession(IProcessRunner runner, string clone, IReadOnlyList<string> targets, IReadOnlyList<string> environmentSignals)
+public sealed partial class BuildSession(
+    IProcessRunner runner,
+    string clone,
+    IReadOnlyList<string> targets,
+    IReadOnlyList<string> environmentSignals,
+    Action<string>? progress = null,
+    int plannedTestRuns = 1)
 {
     private readonly List<TestRun> _runs = [];
     private BuildReport? _build;
+    private ToolUnavailableException? _buildFailure;
+    private ToolUnavailableException? _testFailure;
     private bool _restored;
 
     public bool HasTargets => targets.Count > 0;
@@ -35,7 +43,27 @@ public sealed partial class BuildSession(IProcessRunner runner, string clone, IR
             return _build;
         }
 
+        // A build that could not finish is not tried again: the next check would wait just as long.
+        if (_buildFailure is not null)
+        {
+            throw new ToolUnavailableException(_buildFailure.Message);
+        }
+
         RequireTargets();
+        progress?.Invoke("build");
+        try
+        {
+            return _build = Compile();
+        }
+        catch (ToolUnavailableException exception)
+        {
+            _buildFailure = exception;
+            throw;
+        }
+    }
+
+    private BuildReport Compile()
+    {
         var warnings = new HashSet<Diagnostic>();
         var errors = new HashSet<Diagnostic>();
         var succeeded = true;
@@ -63,7 +91,7 @@ public sealed partial class BuildSession(IProcessRunner runner, string clone, IR
         }
 
         _restored = succeeded;
-        return _build = new BuildReport(succeeded, Sorted(warnings), Sorted(errors));
+        return new BuildReport(succeeded, Sorted(warnings), Sorted(errors));
     }
 
     /// <summary>The places that the formatter would change.</summary>
@@ -100,7 +128,21 @@ public sealed partial class BuildSession(IProcessRunner runner, string clone, IR
         RequireTargets();
         while (_runs.Count < count)
         {
-            _runs.Add(Test(_runs.Count));
+            if (_testFailure is not null)
+            {
+                throw new ToolUnavailableException(_testFailure.Message);
+            }
+
+            progress?.Invoke($"test run {_runs.Count + 1}/{Math.Max(count, plannedTestRuns)}");
+            try
+            {
+                _runs.Add(Test(_runs.Count));
+            }
+            catch (ToolUnavailableException exception)
+            {
+                _testFailure = exception;
+                throw;
+            }
         }
 
         return _runs.Take(count).ToList();

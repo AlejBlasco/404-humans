@@ -47,9 +47,10 @@ public sealed partial class GitleaksClient(IProcessRunner runner)
             throw new ToolUnavailableException("Neither gitleaks nor a running Docker is available.");
         }
 
+        var name = $"repo-auditor-{Guid.NewGuid():N}";
         List<string> arguments =
         [
-            "run", "--rm", "--network", "none",
+            "run", "--rm", "--name", name, "--network", "none",
             "-v", $"{mirror}:/repo:ro",
             "-v", $"{settings}:/settings:ro",
             // The mounted clone belongs to another user inside the container.
@@ -57,7 +58,28 @@ public sealed partial class GitleaksClient(IProcessRunner runner)
             image,
             .. Arguments("/repo", "/settings"),
         ];
-        return ($"container {image}", runner.Run("docker", arguments));
+        try
+        {
+            return ($"container {image}", runner.Run("docker", arguments));
+        }
+        catch (ToolUnavailableException)
+        {
+            // Stopping the docker command does not stop the container.
+            Remove(name);
+            throw;
+        }
+    }
+
+    private void Remove(string container)
+    {
+        try
+        {
+            runner.Run("docker", ["rm", "--force", container]);
+        }
+        catch (ToolUnavailableException)
+        {
+            // The reason that matters is why the scan did not finish.
+        }
     }
 
     private static string[] Arguments(string repository, string settings) =>

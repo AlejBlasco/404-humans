@@ -12,7 +12,9 @@ public static class Application
     public const int UsageError = 2;
     public const int Incomplete = 3;
 
-    public static int Run(IReadOnlyList<string> arguments, IProcessRunner processes, TextWriter output, TextWriter error)
+    /// <param name="interactive">Whether a person is watching the terminal. Only then is progress written to the error stream.</param>
+    public static int Run(
+        IReadOnlyList<string> arguments, IProcessRunner processes, TextWriter output, TextWriter error, bool interactive = false)
     {
         if (arguments.Contains("--help") || arguments.Contains("-h"))
         {
@@ -24,9 +26,15 @@ public static class Application
         {
             var checklist = ChecklistLoader.LoadEmbedded();
             var options = AuditOptions.Parse(arguments, checklist.RepositoryTypes.Select(t => t.Id));
-            var runner = new AuditRunner(checklist, CheckRegistry.ScriptChecks, processes);
-            var audit = runner.Run(options);
-            var folder = runner.Write(options, audit);
+            Audit audit;
+            string folder;
+            // Disposed before anything else is written, so that no message shares a line with the progress.
+            using (var progress = new ProgressReporter(interactive && !options.Quiet ? error : null))
+            {
+                var runner = new AuditRunner(checklist, CheckRegistry.ScriptChecks, processes, progress);
+                audit = runner.Run(options);
+                folder = runner.Write(options, audit);
+            }
 
             var results = audit.Results;
             var incomplete = results.Incomplete ? ", INCOMPLETE: secret scan not verified" : "";

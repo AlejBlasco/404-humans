@@ -12,9 +12,15 @@ namespace RepoAuditor.Cli;
 
 public sealed record Audit(AuditResults Results, IReadOnlyList<Draft> Issues);
 
-public sealed partial class AuditRunner(ChecklistDefinition checklist, Func<AuditContext, IReadOnlyList<ICheck>> checks, IProcessRunner processes)
+public sealed partial class AuditRunner(
+    ChecklistDefinition checklist,
+    Func<AuditContext, IReadOnlyList<ICheck>> checks,
+    IProcessRunner processes,
+    ProgressReporter? reporter = null)
 {
     private const string DefaultOutput = "repo-auditor-output";
+
+    private readonly ProgressReporter _progress = reporter ?? ProgressReporter.Silent();
 
     public Audit Run(AuditOptions options)
     {
@@ -34,6 +40,9 @@ public sealed partial class AuditRunner(ChecklistDefinition checklist, Func<Audi
         var workspace = Directory.CreateTempSubdirectory("repo-auditor-").FullName;
         try
         {
+            // Cloning, the checks that a script runs and the report. The others take no time.
+            _progress.Plan(checklist.Checks.Count(d => IsScripted(d, options.Type)) + 2);
+            _progress.Step("cloning the repository");
             var git = new GitClient(processes);
             var mirror = Path.Combine(workspace, "mirror.git");
             git.Mirror(local ?? options.Repository, mirror);
@@ -56,6 +65,7 @@ public sealed partial class AuditRunner(ChecklistDefinition checklist, Func<Audi
             var available = checks(context);
             var reports = checklist.Checks.Select(d => Evaluate(d, available, snapshot, options.Type, errors)).ToList();
             var score = Scorer.Score(checklist, reports.ToDictionary(r => r.Id, r => r.Result));
+            _progress.Step("preparing the report");
 
             var results = new AuditResults(
                 AuditResults.CurrentSchemaVersion,
@@ -85,7 +95,7 @@ public sealed partial class AuditRunner(ChecklistDefinition checklist, Func<Audi
         }
         finally
         {
-            Delete(workspace);
+            Delete(workspace, _progress);
         }
     }
 
@@ -119,6 +129,7 @@ public sealed partial class AuditRunner(ChecklistDefinition checklist, Func<Audi
     private BuildSession NewBuild(
         GitClient git, string mirror, string? branch, string folder, RepositorySnapshot snapshot, IReadOnlyList<string> signals)
     {
+        _progress.Detail("cloning a copy to build");
         git.Clone(mirror, branch, folder);
 
         // Solutions at the root, else any solution, else every project.
@@ -129,7 +140,8 @@ public sealed partial class AuditRunner(ChecklistDefinition checklist, Func<Audi
             targets = solutions.Count > 0 ? solutions : snapshot.Matching(checklist.Execution.ProjectFiles).ToList();
         }
 
-        return new BuildSession(processes, folder, targets, signals);
+        var testRuns = checklist.Checks.SelectMany(c => c.Thresholds).Where(t => t.Key == "runs").Select(t => t.Value).DefaultIfEmpty(1).Max();
+        return new BuildSession(processes, folder, targets, signals, _progress.Detail, testRuns);
     }
 
     private int? Changes(GitClient git, string clone, RepositorySnapshot snapshot, IReadOnlyList<Evidence> evidence)
@@ -154,7 +166,7 @@ public sealed partial class AuditRunner(ChecklistDefinition checklist, Func<Audi
     private CheckOutcome Outcome(
         CheckDefinition definition, IReadOnlyList<ICheck> available, RepositorySnapshot snapshot, string type, List<string> errors)
     {
-        if (checklist.RepositoryTypes.Single(t => t.Id == type).NotApplicable.Contains(definition.Id))
+        if (!Applies(definition, type))
         {
             return CheckOutcome.NotApplicable();
         }
@@ -170,6 +182,7 @@ public sealed partial class AuditRunner(ChecklistDefinition checklist, Func<Audi
             return CheckOutcome.NotVerified("Not implemented yet.");
         }
 
+        _progress.Step($"check {definition.Id}");
         try
         {
             var outcome = check.Run(snapshot, definition, type);
@@ -190,6 +203,12 @@ public sealed partial class AuditRunner(ChecklistDefinition checklist, Func<Audi
             return CheckOutcome.NotVerified("The check failed to run. See errors.");
         }
     }
+
+    private bool Applies(CheckDefinition definition, string type) =>
+        !checklist.RepositoryTypes.Single(t => t.Id == type).NotApplicable.Contains(definition.Id);
+
+    private bool IsScripted(CheckDefinition definition, string type) =>
+        Applies(definition, type) && definition.Kind != CheckDefinition.Model;
 
     private static string? LocalPath(string repository) => Directory.Exists(repository) ? Path.GetFullPath(repository) : null;
 
@@ -215,7 +234,7 @@ public sealed partial class AuditRunner(ChecklistDefinition checklist, Func<Audi
             ? new UriBuilder(uri) { UserName = "", Password = "" }.Uri.ToString()
             : repository;
 
-    private static void Delete(string folder)
+    private static void Delete(string folder, ProgressReporter progress)
     {
         try
         {
@@ -229,6 +248,7 @@ public sealed partial class AuditRunner(ChecklistDefinition checklist, Func<Audi
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
+            progress.End();
             Console.Error.WriteLine($"Warning: the temporary folder could not be deleted: {folder} ({exception.Message})");
         }
     }

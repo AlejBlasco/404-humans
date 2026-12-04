@@ -8,7 +8,8 @@ public sealed record AuditOptions(
     string? Branch,
     string? ConfigurationFile,
     string? Output,
-    bool AllowCodeExecution)
+    bool AllowCodeExecution,
+    bool Quiet = false)
 {
     public const string Usage = """
         repo-auditor audit <repository> --type <type> --no-llm [options]
@@ -21,6 +22,7 @@ public sealed record AuditOptions(
           --output <folder>         Output folder, outside the audited repository.
           --allow-code-execution    Off by default. Lets the audit build and test the audited code on this
                                     machine, without isolation. Use it only on your own repositories.
+          --quiet                   No progress. It is only shown on an interactive terminal.
 
         Exit codes: 0 audit completed, 2 usage or configuration error,
         3 audit incomplete because the secret scan could not be verified.
@@ -34,7 +36,7 @@ public sealed record AuditOptions(
         }
 
         string? repository = null, type = null, branch = null, configuration = null, output = null;
-        bool noModel = false, allowCodeExecution = false;
+        bool noModel = false, allowCodeExecution = false, quiet = false;
 
         for (var i = 1; i < arguments.Count; i++)
         {
@@ -51,6 +53,7 @@ public sealed record AuditOptions(
                 case "--output": output = Value(); break;
                 case "--no-llm": noModel = true; break;
                 case "--allow-code-execution": allowCodeExecution = true; break;
+                case "--quiet": quiet = true; break;
                 default:
                     if (argument.StartsWith('-'))
                     {
@@ -78,6 +81,6 @@ public sealed record AuditOptions(
             throw new UsageException("--no-llm is required: model checks arrive in 1.0.0.");
         }
 
-        return new AuditOptions(repository, type, branch, configuration, output, allowCodeExecution);
+        return new AuditOptions(repository, type, branch, configuration, output, allowCodeExecution, quiet);
     }
 }

@@ -1,4 +1,6 @@
 using RepoAuditor.Cli;
+using RepoAuditor.Cli.Reporting;
 using RepoAuditor.Cli.Tools;
 
-return Application.Run(args, new ProcessRunner(), Console.Out, Console.Error);
+var interactive = ProgressReporter.IsInteractive(Console.IsOutputRedirected, Console.IsErrorRedirected, Environment.GetEnvironmentVariable);
+return Application.Run(args, new ProcessRunner(), Console.Out, Console.Error, interactive);

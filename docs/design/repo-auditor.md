@@ -8,12 +8,14 @@ Decisions: [ADR 0001](../adr/0001-checklist-interpretation-rules.md) (interpreta
 
 ```text
 repo-auditor audit <repository> --type <app|desktop|library-cli|kit-docs> --no-llm
-    [--branch <name>] [--config <file>] [--output <folder>] [--allow-code-execution]
+    [--branch <name>] [--config <file>] [--output <folder>] [--allow-code-execution] [--quiet]
 ```
 
 - No prompts. The user confirms repository, branch and type by passing them.
 - `--allow-code-execution` is off by default. It lets the CLI build and test the audited code on this machine. Use it only on your own repositories. Without it, the checks that need execution are `not verified`.
 - The output folder must be outside the audited clone.
+- Progress goes to the error stream, only on an interactive terminal and without `--quiet`. Redirected streams, pipelines and agents get none.
+- Every external process has a time limit of 30 minutes. A check that needs a process that exceeds it is `not verified`.
 - Exit codes: `0` audit completed, whatever the findings; `2` usage or configuration error; `3` audit incomplete because SEC-1 could not be verified.
 
 ## Flow

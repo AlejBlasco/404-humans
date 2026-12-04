@@ -66,10 +66,26 @@ repo-auditor audit https://github.com/owner/name --type app --no-llm --config ..
 | `--config` | Auditor configuration, kept outside the audited repository |
 | `--output` | Output folder, outside the audited repository |
 | `--allow-code-execution` | Builds, formats and tests the audited code. See the warning below |
+| `--quiet` | No progress |
 
 > **Warning:** `--allow-code-execution` runs the audited code on your machine, without isolation. Use it only on your own repositories. Without it, COD-1, COD-2, TST-1, TST-4, SEC-3 and the build part of DOC-2 are `not verified`.
 
 Exit codes: `0` audit completed, whatever the findings; `2` usage or configuration error; `3` audit incomplete because the secret scan could not be verified.
+
+### Progress and time limits
+
+On an interactive terminal, the error stream shows what the audit is doing: the step number out of the total (cloning, each check a script runs and the report), the build and each test run, and the time elapsed since the start.
+
+```text
+[1/26] cloning the repository  00:03
+[7/26] check TST-1: test run 1/3  02:41
+```
+
+Nothing is shown with `--quiet`, when the output or the error stream is redirected, or when one of `CI`, `AI_AGENT`, `CLAUDECODE`, `CODEX_SANDBOX`, `CURSOR_AGENT` or `GEMINI_CLI` is set. An agent that runs commands in a terminal and sets none of them should pass `--quiet`. Progress never changes the standard output, the files or the score.
+
+Every external process has 30 minutes. A check whose process takes longer is `not verified` and the reason names the tool; a build or test run that ran out of time is not started again. If cloning takes longer, the audit stops with an error.
+
+Progress and `--quiet` are newer than release 0.1.1: install from a checkout of the default branch to get them.
 
 ## Auditor configuration
 
