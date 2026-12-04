@@ -10,10 +10,10 @@ One command clones a repository, records the commit and runs the registered chec
 
 ## Acceptance criteria
 
-- [ ] `audit` accepts the options in the design and never prompts
-- [ ] Processes and network calls go through `Tools/` and tests replace them
-- [ ] A missing tool gives `not verified` with the reason
-- [ ] An invalid configuration, or an output folder inside the audited clone, exits with code 2
+- [x] `audit` accepts the options in the design and never prompts
+- [x] Processes and network calls go through `Tools/` and tests replace them
+- [x] A missing tool gives `not verified` with the reason
+- [x] An invalid configuration, or an output folder inside the audited clone, exits with code 2
 
 ## Estimate as a range
 

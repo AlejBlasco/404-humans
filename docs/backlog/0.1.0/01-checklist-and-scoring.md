@@ -10,9 +10,9 @@ Rules, weights and priorities exist only in prose, so two runs cannot be guarant
 
 ## Acceptance criteria
 
-- [ ] `checklist.yaml` holds the 36 checks, weights, repository types, closed lists and issue texts
-- [ ] Scoring tests cover rescaling, rounding, the SEC-1 cap and the incomplete mark
-- [ ] `results.json` follows a versioned schema
+- [x] `checklist.yaml` holds the 36 checks, weights, repository types, closed lists and issue texts
+- [x] Scoring tests cover rescaling, rounding, the SEC-1 cap and the incomplete mark
+- [x] `results.json` follows a versioned schema
 
 ## Estimate as a range
 

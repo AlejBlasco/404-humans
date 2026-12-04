@@ -10,9 +10,9 @@ ARQ-1, ARQ-2, COD-3, DEC-1, DEC-3, CI-1, CI-3, CI-4, DOC-2 paths, DOC-4, DEP-1 a
 
 ## Acceptance criteria
 
-- [ ] Each check reports evidence as file and line or path
-- [ ] Each check has a passing fixture and a seeded fault; DEP-1 and DEP-3 have a fixture with and without signals
-- [ ] Mixed checks only return `fail` or `not verified`
+- [x] Each check reports evidence as file and line or path
+- [x] Each check has a passing fixture and a seeded fault; DEP-1 and DEP-3 have a fixture with and without signals
+- [x] Mixed checks only return `fail` or `not verified`
 
 ## Estimate as a range
 

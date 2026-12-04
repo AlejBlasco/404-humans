@@ -89,12 +89,25 @@ Headings are matched case-insensitively, by prefix, ignoring numbering. Spanish 
 | DEP-1 | `Dockerfile*`, `docker-compose*.yml`, `compose*.yml`, `.devcontainer/devcontainer.json`, `*.tf`, `*.bicep`, `scripts/setup.*` | |
 | DEP-3 | | Serilog or OpenTelemetry package reference; `AddHealthChecks` or `MapHealthChecks` |
 
+## Detection details
+
+These details narrow the rules above. File name lists, signals and thresholds live in `checklist.yaml`.
+
+| Check | Detail |
+|---|---|
+| ARQ-2 | Only `ProjectReference` entries of project files are followed |
+| COD-3 | C# and Razor: consecutive `//` lines that look like statements; documentation comments are ignored. Workflows: a comment block with at least two lines that are workflow keys |
+| CI-3 | Only `run` and `uses` values of pull request workflows count. A test command counts as a build unless it uses `--no-build`. Without a signal, a called workflow gives `not verified`. A custom validation script is not recognised |
+| DOC-2 | Cited paths are the targets of README links and images. Paths written only as code are not checked. Matching is case-sensitive |
+| DOC-4 | The demo link words must be whole words |
+
 ## Code layout
 
 ```text
 agents/repo-auditor/
   checklist.yaml
-  src/RepoAuditor.Cli/        Checklist/ Checks/ Tools/ Scoring/ Reporting/ Templates/
+  results.schema.json
+  src/RepoAuditor.Cli/        Checklist/ Checks/ Configuration/ Tools/ Scoring/ Reporting/ Templates/
   tests/RepoAuditor.Cli.Tests/  unit tests and seeded fixture repositories
 ```
 
