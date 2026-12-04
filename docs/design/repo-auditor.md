@@ -144,3 +144,7 @@ Model checks and answer validation, the `SKILL.md` skill, install scripts, full 
 - SEC-1 does not read changes that exist only in the resolution of a merge commit.
 - SEC-1 depends on the default rules of `gitleaks`, which also skip some paths such as lock files.
 - GitHub checks read the hosted repository, which can be ahead of the audited commit.
+- The `npm audit` part of SEC-3 has no test and has not been run against a real project.
+- No real repository of type `desktop`, `library-cli` or `kit-docs` has been audited yet.
+- Checks that execute code have been run on Linux only against the seeded test projects.
+- A test failure whose message matches a missing service, such as a refused connection, gives `not verified`. It can hide a real failure, but never reports it as passed.
