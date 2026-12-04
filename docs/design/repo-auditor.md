@@ -1,0 +1,120 @@
+# repo-auditor: design
+
+Status: proposed. Scope of this design: release 0.1.0, a deterministic CLI that runs without a model, for .NET repositories and `kit-docs` repositories. Parts that arrive in 1.0.0 are marked.
+
+Decisions: [ADR 0001](../adr/0001-checklist-interpretation-rules.md) (interpretation rules), [ADR 0002](../adr/0002-cli-stack-and-architecture.md) (stack), [ADR 0003](../adr/0003-model-interface.md) (model interface), [ADR 0004](../adr/0004-distribution.md) (distribution), [ADR 0005](../adr/0005-telemetry-and-token-measurement.md) (telemetry), [ADR 0006](../adr/0006-auditor-configuration.md) (auditor configuration).
+
+## Command
+
+```text
+repo-auditor audit <repository> --type <app|desktop|library-cli|kit-docs> --no-llm
+    [--branch <name>] [--config <file>] [--output <folder>] [--allow-code-execution]
+```
+
+- No prompts. The user confirms repository, branch and type by passing them.
+- `--allow-code-execution` lets the CLI build and test the audited code on this machine. Use it only on your own repositories. Without it, the checks that need execution are `not verified`.
+- The output folder must be outside the audited clone.
+- Exit codes: `0` audit completed, whatever the findings; `2` usage or configuration error; `3` audit incomplete because SEC-1 could not be verified.
+
+## Flow
+
+1. Clone the repository from scratch (a mirror for history, a working copy with `core.autocrlf=false`) and record the commit.
+2. Run the script checks. Each one returns a result and its evidence.
+3. Compute the score from `checklist.yaml`.
+4. Write `results.json`, `report.md` and the issue proposal from templates.
+
+Nothing is created on GitHub.
+
+## Data
+
+| File | Content |
+|---|---|
+| `checklist.yaml` | Checklist version, criteria and weights, repository types, and per check: kind, priority, closed lists, issue form and fixed texts |
+| Auditor configuration | Allowed emails and secret scan exclusions ([ADR 0006](../adr/0006-auditor-configuration.md)) |
+| `results.json` | Schema version, checklist version, repository, branch, commit, type, tool versions, operating system, per check result and evidence, score per criterion, total, partial and incomplete flags, duration, errors |
+| `report.md` | Summary, score per criterion, findings, not verified, observations, consumption |
+| `issues/` | One milestone and up to 8 issue drafts: P0 first, then P1, in checklist order. P2 is only listed. A warning appears when there are more than 8 P0 |
+
+## Scoring
+
+- Criterion score = weight × passed / applicable. A criterion with no applicable checks is excluded and the total is rescaled to 100.
+- Only the total is rounded, half up.
+- `not verified` counts as not passed and creates no issue.
+- If SEC-1 fails, the total is capped at 59. If SEC-1 is not verified, the report is marked incomplete.
+- With `--no-llm`, model checks are `not verified` and the report says the score is partial.
+
+## Script checks
+
+"Execution" means the check needs `--allow-code-execution`. A missing tool or an unavailable service gives `not verified`.
+
+| ID | How the script decides | Needs |
+|---|---|---|
+| ARQ-1 | Architecture heading in the README or architecture document (closed list below) | |
+| ARQ-2 (script part) | Cycles in project references give `fail` | |
+| COD-1 | `dotnet build -c Release` reports no warnings | Execution |
+| COD-2 | `dotnet format --verify-no-changes` | Execution |
+| COD-3 (script part) | 5 or more consecutive lines of commented-out code, or a `TODO`, `FIXME` or `HACK` without an issue reference. Third-party and minified files are skipped | |
+| TST-1 | Tests exist and `dotnet test` passes on a clean clone | Execution |
+| TST-4 | Three runs give the same result for every test | Execution |
+| DEC-1 | Decision file or heading (closed list below) | |
+| DEC-3 | Limitations or debt file or heading (closed list below) | |
+| SEC-1 | `gitleaks` over all refs, then the auditor exclusions are applied | `gitleaks` |
+| SEC-2 | Authors and committers of all refs are allowed emails, GitHub `noreply` addresses or bots. Other addresses are masked in the output | |
+| SEC-3 | `dotnet list package --vulnerable --include-transitive`, plus `npm audit` when there is a lock file. High or critical gives `fail` | Execution, network |
+| CI-1 | A workflow runs on `pull_request` | |
+| CI-2 | Latest completed run of each workflow triggered by `push` on the default branch is green. No run gives `not verified` | GitHub |
+| CI-3 | A pull request workflow builds and tests. In `kit-docs`, it validates links or format | |
+| CI-4 | Dependabot, CodeQL or a linter is configured | |
+| DOC-2 (script part) | Restore or build failure, or a path cited in the README that does not exist, gives `fail` | Execution for restore and build |
+| DOC-4 | A non-badge image, a demo link or an examples heading in the README | |
+| DOC-5 | License, description and at least one topic | GitHub |
+| GIT-1 | The last 20 non-merge commits match `^[a-z]+(\([^()]+\))?!?: \S` | |
+| GIT-2 | A semantic version tag with release notes or an annotated tag message | GitHub |
+| GIT-3 | Each of the same 20 commits has a pull request or references an issue | GitHub |
+| DEP-1 (script part) | Collects evidence only (closed list below) | |
+| DEP-3 (script part) | Collects evidence only (closed list below) | |
+
+As [ADR 0001](../adr/0001-checklist-interpretation-rules.md) states, an S/M check without a model can only be `fail` or `not verified`.
+
+## Closed lists
+
+Headings are matched case-insensitively, by prefix, ignoring numbering. Spanish entries exist so that repositories documented in Spanish can be audited.
+
+| Check | Files | Headings or signals |
+|---|---|---|
+| ARQ-1 | `ARCHITECTURE.md`, `docs/architecture.md`, `docs/architecture/*.md` | README: `Architecture`, `Arquitectura` |
+| DEC-1 | `DECISIONS.md`, `docs/adr/NNNN-*.md` | In `docs/**`: `Decisions`, `Design decisions`, `Architecture decisions`, `Decisiones de diseño`, `Decisiones de arquitectura` |
+| DEC-3 | `LIMITATIONS.md`, `TECHNICAL_DEBT.md`, `docs/technical-debt.md` | In the README or `docs/**`: `Limitations`, `Known limitations`, `Technical debt`, `Limitaciones`, `Deuda técnica` |
+| DOC-4 | | Image that is not a badge; link text containing `demo`, `live` or `producción`; heading `Examples`, `Usage examples`, `Ejemplos` |
+| DEP-1 | `Dockerfile*`, `docker-compose*.yml`, `compose*.yml`, `.devcontainer/devcontainer.json`, `*.tf`, `*.bicep`, `scripts/setup.*` | |
+| DEP-3 | | Serilog or OpenTelemetry package reference; `AddHealthChecks` or `MapHealthChecks` |
+
+## Code layout
+
+```text
+agents/repo-auditor/
+  checklist.yaml
+  src/RepoAuditor.Cli/        Checklist/ Checks/ Tools/ Scoring/ Reporting/ Templates/
+  tests/RepoAuditor.Cli.Tests/  unit tests and seeded fixture repositories
+```
+
+- `Tools/` is the only code that starts processes (`git`, `gh`, `dotnet`, `gitleaks`) or reaches the network. Tests replace it.
+- One class per check, returning the same result type.
+
+## Testing
+
+- Each script check has at least one fixture that passes and one with a seeded fault.
+- SEC-1 fixtures cover exclusions stored in the audited repository (`.gitleaksignore`, `.gitleaks.toml`, inline comment): the secret must still be reported. Seeded secrets are fake.
+- GitHub answers are recorded fixtures.
+- A manual audit kept outside git is the reference to compare a real run against.
+
+## 1.0.0
+
+Model checks and answer validation, the `SKILL.md` skill, install scripts, full evals, telemetry and token measurement, the self-audit and publication of the repository.
+
+## Limitations
+
+- Building and testing runs the audited code without isolation.
+- Checks that read GitHub or vulnerability data can change between two runs on the same commit.
+- Only .NET and `kit-docs` repositories are covered.
+- Presence checks do not judge the quality of what they find.
