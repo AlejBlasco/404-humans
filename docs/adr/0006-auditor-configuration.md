@@ -1,6 +1,6 @@
 # ADR 0006: Auditor configuration and secret scan exclusions
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-04
 - **Deciders:** repository maintainer
 

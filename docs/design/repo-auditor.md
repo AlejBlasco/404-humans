@@ -1,6 +1,6 @@
 # repo-auditor: design
 
-Status: proposed. Scope of this design: release 0.1.0, a deterministic CLI that runs without a model, for .NET repositories and `kit-docs` repositories. Parts that arrive in 1.0.0 are marked.
+Status: accepted. Scope of this design: release 0.1.0, a deterministic CLI that runs without a model, for .NET repositories and `kit-docs` repositories. Parts that arrive in 1.0.0 are marked.
 
 Decisions: [ADR 0001](../adr/0001-checklist-interpretation-rules.md) (interpretation rules), [ADR 0002](../adr/0002-cli-stack-and-architecture.md) (stack), [ADR 0003](../adr/0003-model-interface.md) (model interface), [ADR 0004](../adr/0004-distribution.md) (distribution), [ADR 0005](../adr/0005-telemetry-and-token-measurement.md) (telemetry), [ADR 0006](../adr/0006-auditor-configuration.md) (auditor configuration).
 
@@ -12,7 +12,7 @@ repo-auditor audit <repository> --type <app|desktop|library-cli|kit-docs> --no-l
 ```
 
 - No prompts. The user confirms repository, branch and type by passing them.
-- `--allow-code-execution` lets the CLI build and test the audited code on this machine. Use it only on your own repositories. Without it, the checks that need execution are `not verified`.
+- `--allow-code-execution` is off by default. It lets the CLI build and test the audited code on this machine. Use it only on your own repositories. Without it, the checks that need execution are `not verified`.
 - The output folder must be outside the audited clone.
 - Exit codes: `0` audit completed, whatever the findings; `2` usage or configuration error; `3` audit incomplete because SEC-1 could not be verified.
 
@@ -112,9 +112,9 @@ agents/repo-auditor/
 
 Model checks and answer validation, the `SKILL.md` skill, install scripts, full evals, telemetry and token measurement, the self-audit and publication of the repository.
 
-## Limitations
+## Known limitations
 
-- Building and testing runs the audited code without isolation.
+- With `--allow-code-execution`, building and testing runs the audited code without isolation. The flag is off by default and is only for the maintainer's own repositories. Isolation is planned for 1.0.0.
 - Checks that read GitHub or vulnerability data can change between two runs on the same commit.
 - Only .NET and `kit-docs` repositories are covered.
 - Presence checks do not judge the quality of what they find.

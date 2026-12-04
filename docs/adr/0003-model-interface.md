@@ -1,6 +1,6 @@
 # ADR 0003: Interface between the CLI and a model
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-04
 - **Deciders:** repository maintainer
 

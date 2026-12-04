@@ -1,6 +1,6 @@
 # ADR 0002: Stack and architecture of the repo-auditor CLI
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-04
 - **Deciders:** repository maintainer
 
@@ -38,7 +38,7 @@ We will build a single .NET 10 console project with an xUnit test project, as de
 
 - External programs and the network are reached only through the `Tools/` folder, which tests replace.
 - `gitleaks` is taken from `PATH`, or run from a container image pinned by digest. Tool versions are recorded in the results.
-- Code of the audited repository runs only with `--allow-code-execution`. Without it, the checks that need it are `not verified`. Isolated execution is deferred to 1.0.0.
+- Code of the audited repository runs only with `--allow-code-execution`, which is off by default and meant only for the maintainer's own repositories. Without it, the checks that need it are `not verified`. Isolated execution is deferred to 1.0.0.
 
 ## Rationale
 

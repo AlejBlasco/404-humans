@@ -1,6 +1,6 @@
 # ADR 0005: Telemetry and token measurement
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-04
 - **Deciders:** repository maintainer
 
