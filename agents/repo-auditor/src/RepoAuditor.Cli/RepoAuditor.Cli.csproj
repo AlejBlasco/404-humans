@@ -4,6 +4,13 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>repo-auditor</AssemblyName>
     <RootNamespace>RepoAuditor.Cli</RootNamespace>
+    <Version>0.1.0</Version>
+    <PackAsTool>true</PackAsTool>
+    <PackageId>repo-auditor</PackageId>
+    <ToolCommandName>repo-auditor</ToolCommandName>
+    <Authors>Alex Blasco</Authors>
+    <Description>Audits a repository against a fixed checklist, without a model.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
   <ItemGroup>
@@ -12,6 +19,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="..\..\checklist.yaml" LogicalName="checklist.yaml" />
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>

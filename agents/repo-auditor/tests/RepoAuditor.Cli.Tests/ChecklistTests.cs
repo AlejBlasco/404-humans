@@ -37,7 +37,7 @@ public class ChecklistTests
     [Fact]
     public void Every_registered_check_is_a_script_or_mixed_check_of_the_checklist()
     {
-        foreach (var check in CheckRegistry.ScriptChecks())
+        foreach (var check in CheckRegistry.ScriptChecks(Fixtures.Context(new RepositorySnapshot(".", []))))
         {
             Assert.NotEqual("M", Checklist.Checks.Single(c => c.Id == check.Id).Kind);
         }
@@ -57,5 +57,13 @@ public class ChecklistTests
     {
         Assert.Throws<ArgumentException>(() => CheckOutcome.Pass());
         Assert.Throws<ArgumentException>(() => CheckOutcome.Fail());
+    }
+
+    [Fact]
+    public void Every_script_and_mixed_check_is_implemented()
+    {
+        var implemented = CheckRegistry.ScriptChecks(Fixtures.Context(new RepositorySnapshot(".", []))).Select(c => c.Id).Order();
+
+        Assert.Equal(Checklist.Checks.Where(c => c.Kind != "M").Select(c => c.Id).Order(), implemented);
     }
 }

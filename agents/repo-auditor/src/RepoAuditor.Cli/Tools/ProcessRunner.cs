@@ -16,7 +16,7 @@ public interface IProcessRunner
 
 public sealed class ProcessRunner : IProcessRunner
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(30);
 
     public ProcessResult Run(string tool, IReadOnlyList<string> arguments, string? workingDirectory = null)
     {
@@ -34,9 +34,15 @@ public sealed class ProcessRunner : IProcessRunner
             start.ArgumentList.Add(argument);
         }
 
-        // Runs never wait for a person.
+        // Runs never wait for a person, tool messages are read in English and no build server stays behind.
         start.Environment["GIT_TERMINAL_PROMPT"] = "0";
         start.Environment["GCM_INTERACTIVE"] = "never";
+        start.Environment["GH_PROMPT_DISABLED"] = "1";
+        start.Environment["DOTNET_CLI_UI_LANGUAGE"] = "en";
+        start.Environment["DOTNET_NOLOGO"] = "1";
+        start.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
+        start.Environment["MSBUILDDISABLENODEREUSE"] = "1";
+        start.Environment["UseSharedCompilation"] = "false";
 
         Process process;
         try

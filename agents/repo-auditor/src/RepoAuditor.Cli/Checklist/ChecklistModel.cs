@@ -12,7 +12,33 @@ public sealed class ChecklistDefinition
 
     public List<RepositoryType> RepositoryTypes { get; set; } = [];
 
+    public ExecutionSettings Execution { get; set; } = new();
+
+    public IssueSettings Issues { get; set; } = new();
+
     public List<CheckDefinition> Checks { get; set; } = [];
+}
+
+public sealed class ExecutionSettings
+{
+    public List<string> SolutionFiles { get; set; } = [];
+
+    public List<string> ProjectFiles { get; set; } = [];
+
+    public List<string> TestProjectFiles { get; set; } = [];
+
+    public List<string> TestProjectSignals { get; set; } = [];
+
+    public List<string> EnvironmentSignals { get; set; } = [];
+
+    public List<string> ServiceSignals { get; set; } = [];
+}
+
+public sealed class IssueSettings
+{
+    public int Maximum { get; set; }
+
+    public int FrequencyWindowDays { get; set; }
 }
 
 public sealed class Criterion

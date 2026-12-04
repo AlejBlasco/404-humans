@@ -3,13 +3,14 @@
   "title": "repo-auditor results",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "checklistVersion", "repository", "branch", "commit", "type", "mode", "allowCodeExecution", "partial", "incomplete", "score", "checks", "tools", "operatingSystem", "startedAtUtc", "durationSeconds", "errors", "tokens"],
+  "required": ["schemaVersion", "checklistVersion", "repository", "gitHubRepository", "branch", "commit", "type", "mode", "allowCodeExecution", "partial", "incomplete", "score", "checks", "observations", "exclusions", "tools", "operatingSystem", "startedAtUtc", "durationSeconds", "errors", "tokens"],
   "properties": {
     "schemaVersion": { "const": 1 },
-    "checklistVersion": { "type": "integer" },
-    "repository": { "type": "string" },
-    "branch": { "type": "string" },
-    "commit": { "type": "string" },
+    "checklistVersion": { "type": "integer", "minimum": 1 },
+    "repository": { "type": "string", "minLength": 1 },
+    "gitHubRepository": { "type": ["string", "null"], "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" },
+    "branch": { "type": "string", "minLength": 1 },
+    "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
     "type": { "enum": ["app", "desktop", "library-cli", "kit-docs"] },
     "mode": { "const": "no-llm" },
     "allowCodeExecution": { "type": "boolean" },
@@ -21,7 +22,7 @@
       "required": ["total", "raw", "cappedBySecretScan", "incomplete", "criteria"],
       "properties": {
         "total": { "type": "integer", "minimum": 0, "maximum": 100 },
-        "raw": { "type": "number" },
+        "raw": { "type": "number", "minimum": 0, "maximum": 100 },
         "cappedBySecretScan": { "type": "boolean" },
         "incomplete": { "type": "boolean" },
         "criteria": {
@@ -31,11 +32,11 @@
             "additionalProperties": false,
             "required": ["id", "weight", "passed", "applicable", "score"],
             "properties": {
-              "id": { "type": "string" },
-              "weight": { "type": "integer" },
-              "passed": { "type": "integer" },
-              "applicable": { "type": "integer" },
-              "score": { "type": "number" }
+              "id": { "type": "string", "pattern": "^[A-Z]+$" },
+              "weight": { "type": "integer", "minimum": 0, "maximum": 100 },
+              "passed": { "type": "integer", "minimum": 0 },
+              "applicable": { "type": "integer", "minimum": 1 },
+              "score": { "type": "number", "minimum": 0, "maximum": 100 }
             }
           }
         }
@@ -48,7 +49,7 @@
         "additionalProperties": false,
         "required": ["id", "kind", "priority", "result", "reason", "evidence"],
         "properties": {
-          "id": { "type": "string" },
+          "id": { "type": "string", "pattern": "^[A-Z]+-[0-9]+$" },
           "kind": { "enum": ["S", "S/M", "M"] },
           "priority": { "enum": ["P0", "P1", "P2"] },
           "result": { "enum": ["pass", "fail", "not_applicable", "not_verified"] },
@@ -68,21 +69,34 @@
         }
       }
     },
+    "observations": { "type": "array", "items": { "type": "string" } },
+    "exclusions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["fingerprint", "reason"],
+        "properties": {
+          "fingerprint": { "type": "string", "minLength": 1 },
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
     "tools": { "type": "object", "additionalProperties": { "type": "string" } },
     "operatingSystem": { "type": "string" },
     "startedAtUtc": { "type": "string", "format": "date-time" },
-    "durationSeconds": { "type": "number" },
+    "durationSeconds": { "type": "number", "minimum": 0 },
     "errors": { "type": "array", "items": { "type": "string" } },
     "tokens": {
       "type": "object",
       "additionalProperties": false,
       "required": ["input", "output", "cacheRead", "cacheCreation", "total"],
       "properties": {
-        "input": { "type": "integer" },
-        "output": { "type": "integer" },
-        "cacheRead": { "type": "integer" },
-        "cacheCreation": { "type": "integer" },
-        "total": { "type": "integer" }
+        "input": { "const": 0 },
+        "output": { "const": 0 },
+        "cacheRead": { "const": 0 },
+        "cacheCreation": { "const": 0 },
+        "total": { "const": 0 }
       }
     }
   }

@@ -23,7 +23,7 @@ public sealed class PullRequestWorkflowCheck : ICheck
 }
 
 /// <summary>CI-3: pull request workflows build and test, or validate documentation.</summary>
-public sealed class PipelineContentCheck : ICheck
+public sealed class PipelineContentCheck(IReadOnlyList<string> declaredScripts, Action<string> observe) : ICheck
 {
     public string Id => "CI-3";
 
@@ -37,6 +37,12 @@ public sealed class PipelineContentCheck : ICheck
         if (repositoryType == "kit-docs")
         {
             var validation = Find(steps, definition.List("documentationSignals"));
+            if (validation is null && Find(steps, declaredScripts) is { } declared)
+            {
+                observe($"CI-3 counted a validation script declared in the auditor configuration: {declared.Detail}.");
+                validation = declared;
+            }
+
             evidence = validation is null ? [] : [validation];
         }
         else

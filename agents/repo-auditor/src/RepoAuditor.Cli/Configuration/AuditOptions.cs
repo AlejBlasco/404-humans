@@ -21,7 +21,6 @@ public sealed record AuditOptions(
           --output <folder>         Output folder, outside the audited repository.
           --allow-code-execution    Off by default. Lets the audit build and test the audited code on this
                                     machine, without isolation. Use it only on your own repositories.
-                                    No check uses it yet.
 
         Exit codes: 0 audit completed, 2 usage or configuration error,
         3 audit incomplete because the secret scan could not be verified.

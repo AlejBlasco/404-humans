@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using RepoAuditor.Cli.Checklist;
 using RepoAuditor.Cli.Checks;
 using RepoAuditor.Cli.Configuration;
@@ -9,11 +10,13 @@ using RepoAuditor.Cli.Tools;
 
 namespace RepoAuditor.Cli;
 
-public sealed class AuditRunner(ChecklistDefinition checklist, IReadOnlyList<ICheck> checks, IProcessRunner processes)
+public sealed record Audit(AuditResults Results, IReadOnlyList<Draft> Issues);
+
+public sealed partial class AuditRunner(ChecklistDefinition checklist, Func<AuditContext, IReadOnlyList<ICheck>> checks, IProcessRunner processes)
 {
     private const string DefaultOutput = "repo-auditor-output";
 
-    public AuditResults Run(AuditOptions options)
+    public Audit Run(AuditOptions options)
     {
         var started = DateTimeOffset.UtcNow;
         var clock = Stopwatch.StartNew();
@@ -26,28 +29,39 @@ public sealed class AuditRunner(ChecklistDefinition checklist, IReadOnlyList<ICh
         var local = LocalPath(options.Repository);
         RequireOutside(local, options.Output ?? DefaultOutput, "The output folder");
         RequireOutside(local, options.ConfigurationFile, "The configuration file");
-        if (options.ConfigurationFile is not null)
-        {
-            // Validated now so that a mistake stops the run. The secret scan will use it.
-            AuditorConfiguration.Load(options.ConfigurationFile);
-        }
+        var configuration = options.ConfigurationFile is null ? new AuditorConfiguration() : AuditorConfiguration.Load(options.ConfigurationFile);
 
         var workspace = Directory.CreateTempSubdirectory("repo-auditor-").FullName;
         try
         {
-            var clone = Path.Combine(workspace, "clone");
             var git = new GitClient(processes);
-            git.Clone(local ?? options.Repository, options.Branch, clone);
+            var mirror = Path.Combine(workspace, "mirror.git");
+            git.Mirror(local ?? options.Repository, mirror);
+            var clone = Path.Combine(workspace, "clone");
+            git.Clone(mirror, options.Branch, clone);
             var snapshot = new RepositorySnapshot(clone, git.TrackedFiles(clone));
+            var identity = GitHubRepository.FromUrl(local is null ? options.Repository : git.OriginUrl(local));
+
+            Func<IReadOnlyList<string>, BuildSession>? build = options.AllowCodeExecution
+                ? signals => NewBuild(git, mirror, options.Branch, Path.Combine(workspace, "audited-code"), snapshot, signals)
+                : null;
+            var context = new AuditContext(
+                checklist.Execution, configuration, snapshot, clone, mirror, workspace, git, new GitHubClient(processes, identity), processes, build);
+            if (identity is not null)
+            {
+                context.Observations.Add($"GitHub data refers to {identity}.");
+            }
 
             var errors = new List<string>();
-            var reports = checklist.Checks.Select(d => Evaluate(d, snapshot, options.Type, errors)).ToList();
+            var available = checks(context);
+            var reports = checklist.Checks.Select(d => Evaluate(d, available, snapshot, options.Type, errors)).ToList();
             var score = Scorer.Score(checklist, reports.ToDictionary(r => r.Id, r => r.Result));
 
-            return new AuditResults(
+            var results = new AuditResults(
                 AuditResults.CurrentSchemaVersion,
                 checklist.Version,
-                WithoutCredentials(options.Repository),
+                Redactor.Clean(WithoutCredentials(options.Repository)),
+                identity?.ToString(),
                 git.Branch(clone),
                 git.HeadCommit(clone),
                 options.Type,
@@ -57,12 +71,17 @@ public sealed class AuditRunner(ChecklistDefinition checklist, IReadOnlyList<ICh
                 score.Incomplete,
                 score,
                 reports,
+                context.Observations.Select(Redactor.Clean).ToList(),
+                context.AppliedExclusions.Select(e => e with { Reason = Redactor.Clean(e.Reason) }).ToList(),
                 ToolVersions.Read(processes),
                 RuntimeInformation.OSDescription,
                 started,
                 Math.Round(clock.Elapsed.TotalSeconds, 1),
-                errors,
+                errors.Select(Redactor.Clean).ToList(),
                 TokenUsage.None);
+
+            var issues = IssueProposal.Create(checklist, results, evidence => Changes(git, clone, snapshot, evidence));
+            return new Audit(results, issues);
         }
         finally
         {
@@ -70,28 +89,70 @@ public sealed class AuditRunner(ChecklistDefinition checklist, IReadOnlyList<ICh
         }
     }
 
-    /// <summary>Writes results.json and returns its path.</summary>
-    public static string Write(AuditOptions options, AuditResults results)
+    /// <summary>Writes results.json, report.md and the issue drafts, and returns the folder.</summary>
+    public string Write(AuditOptions options, Audit audit)
     {
         var local = LocalPath(options.Repository);
         var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(local ?? options.Repository.TrimEnd('/')));
         name = name.EndsWith(".git", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name;
-        var folder = Path.GetFullPath(options.Output ?? Path.Combine(DefaultOutput, $"{name}-{results.Commit[..7]}"));
+        var commit = audit.Results.Commit[..Math.Min(7, audit.Results.Commit.Length)];
+        var folder = Path.GetFullPath(options.Output ?? Path.Combine(DefaultOutput, $"{name}-{commit}"));
         RequireOutside(local, folder, "The output folder");
 
-        Directory.CreateDirectory(folder);
-        var path = Path.Combine(folder, "results.json");
-        File.WriteAllText(path, results.ToJson());
-        return path;
+        var issues = Directory.CreateDirectory(Path.Combine(folder, "issues")).FullName;
+        // Drafts of an earlier run into the same folder would look like part of this one.
+        foreach (var old in Directory.GetFiles(issues, "*.md").Where(f => DraftPattern().IsMatch(Path.GetFileName(f))))
+        {
+            File.Delete(old);
+        }
+
+        File.WriteAllText(Path.Combine(folder, "results.json"), audit.Results.ToJson());
+        File.WriteAllText(Path.Combine(folder, "report.md"), ReportWriter.Write(checklist, audit.Results));
+        foreach (var draft in audit.Issues)
+        {
+            File.WriteAllText(Path.Combine(issues, draft.File), draft.Content);
+        }
+
+        return folder;
     }
 
-    private CheckReport Evaluate(CheckDefinition definition, RepositorySnapshot snapshot, string type, List<string> errors)
+    private BuildSession NewBuild(
+        GitClient git, string mirror, string? branch, string folder, RepositorySnapshot snapshot, IReadOnlyList<string> signals)
     {
-        var outcome = Outcome(definition, snapshot, type, errors);
-        return new CheckReport(definition.Id, definition.Kind, definition.Priority, outcome.Result, outcome.Reason, outcome.Evidence);
+        git.Clone(mirror, branch, folder);
+
+        // Solutions at the root, else any solution, else every project.
+        var solutions = snapshot.Matching(checklist.Execution.SolutionFiles).ToList();
+        var targets = solutions.Where(s => !s.Contains('/')).ToList();
+        if (targets.Count == 0)
+        {
+            targets = solutions.Count > 0 ? solutions : snapshot.Matching(checklist.Execution.ProjectFiles).ToList();
+        }
+
+        return new BuildSession(processes, folder, targets, signals);
     }
 
-    private CheckOutcome Outcome(CheckDefinition definition, RepositorySnapshot snapshot, string type, List<string> errors)
+    private int? Changes(GitClient git, string clone, RepositorySnapshot snapshot, IReadOnlyList<Evidence> evidence)
+    {
+        var files = evidence.Select(e => LinePattern().Replace(e.Location, "")).Where(snapshot.Contains).Distinct().Take(50).ToList();
+        return files.Count == 0 ? null : git.CommitsTouching(clone, files, checklist.Issues.FrequencyWindowDays);
+    }
+
+    private CheckReport Evaluate(
+        CheckDefinition definition, IReadOnlyList<ICheck> available, RepositorySnapshot snapshot, string type, List<string> errors)
+    {
+        var outcome = Outcome(definition, available, snapshot, type, errors);
+        return new CheckReport(
+            definition.Id,
+            definition.Kind,
+            definition.Priority,
+            outcome.Result,
+            outcome.Reason is null ? null : Redactor.Clean(outcome.Reason),
+            outcome.Evidence.Select(e => e with { Detail = Redactor.Clean(e.Detail) }).ToList());
+    }
+
+    private CheckOutcome Outcome(
+        CheckDefinition definition, IReadOnlyList<ICheck> available, RepositorySnapshot snapshot, string type, List<string> errors)
     {
         if (checklist.RepositoryTypes.Single(t => t.Id == type).NotApplicable.Contains(definition.Id))
         {
@@ -103,7 +164,7 @@ public sealed class AuditRunner(ChecklistDefinition checklist, IReadOnlyList<ICh
             return CheckOutcome.NotVerified("Needs a model.");
         }
 
-        var check = checks.SingleOrDefault(c => c.Id == definition.Id);
+        var check = available.SingleOrDefault(c => c.Id == definition.Id);
         if (check is null)
         {
             return CheckOutcome.NotVerified("Not implemented yet.");
@@ -115,7 +176,7 @@ public sealed class AuditRunner(ChecklistDefinition checklist, IReadOnlyList<ICh
 
             // Without a model, a mixed check can only fail or stay unverified (ADR 0001).
             return definition.Kind == CheckDefinition.Mixed && outcome.Result == CheckResult.Pass
-                ? CheckOutcome.NotVerified("The script part found no failure. The rest needs a model.", outcome.Evidence)
+                ? CheckOutcome.NotVerified("The script part found no failure. The rest needs a model.", [.. outcome.Evidence])
                 : outcome;
         }
         catch (ToolUnavailableException exception)
@@ -171,4 +232,10 @@ public sealed class AuditRunner(ChecklistDefinition checklist, IReadOnlyList<ICh
             Console.Error.WriteLine($"Warning: the temporary folder could not be deleted: {folder} ({exception.Message})");
         }
     }
+
+    [GeneratedRegex(@":\d+$")]
+    private static partial Regex LinePattern();
+
+    [GeneratedRegex(@"^(?:milestone|\d\d-[A-Z]+-\d+)\.md$")]
+    private static partial Regex DraftPattern();
 }

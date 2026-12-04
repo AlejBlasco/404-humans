@@ -14,6 +14,8 @@ public sealed record CheckReport(
     string? Reason,
     IReadOnlyList<Evidence> Evidence);
 
+public sealed record AppliedExclusion(string Fingerprint, string Reason);
+
 public sealed record TokenUsage(long Input, long Output, long CacheRead, long CacheCreation, long Total)
 {
     public static TokenUsage None { get; } = new(0, 0, 0, 0, 0);
@@ -23,6 +25,7 @@ public sealed record AuditResults(
     int SchemaVersion,
     int ChecklistVersion,
     string Repository,
+    string? GitHubRepository,
     string Branch,
     string Commit,
     string Type,
@@ -32,6 +35,8 @@ public sealed record AuditResults(
     bool Incomplete,
     ScoreCard Score,
     IReadOnlyList<CheckReport> Checks,
+    IReadOnlyList<string> Observations,
+    IReadOnlyList<AppliedExclusion> Exclusions,
     IReadOnlyDictionary<string, string> Tools,
     string OperatingSystem,
     DateTimeOffset StartedAtUtc,

@@ -1,0 +1,101 @@
+# repo-auditor
+
+## Problem
+
+Reviewing a repository by hand takes hours, and two reviews of the same commit rarely agree.
+
+## Solution
+
+A command line tool that audits a repository against a fixed [checklist](checklist.yaml) of 36 checks. Release 0.1.0 runs without a model: scripts decide 19 checks and part of 5 more, and the other 12 are reported as `not verified`. The score is therefore **partial**.
+
+Each run writes:
+
+| File | Content |
+|---|---|
+| `report.md` | Score, findings with evidence, checks not verified, observations |
+| `results.json` | The same data, following [results.schema.json](results.schema.json) |
+| `issues/` | Drafts of one milestone and up to 8 issues. Nothing is created on GitHub |
+
+## Stack
+
+.NET 10, C#, xUnit, YamlDotNet. External tools: `git`, GitHub CLI, `gitleaks` or Docker, and the .NET SDK and `npm` for the checks that execute code.
+
+## Architecture
+
+```text
+checklist.yaml        rules, weights, closed lists and issue texts, as data
+src/RepoAuditor.Cli/
+  Tools/              the only code that starts processes or reaches the network
+  Checks/             one class per check, all returning the same result type
+  Scoring/            the score
+  Reporting/          results.json, report.md and issue drafts
+```
+
+The repository is cloned from scratch: a mirror with every ref for the history checks, and a working copy for the file checks. See the [design](../../docs/design/repo-auditor.md) and the [decision records](../../docs/adr/).
+
+## Usage
+
+Requirements:
+
+| Tool | Needed for | Without it |
+|---|---|---|
+| .NET 10 SDK | Installing and running | - |
+| `git` | Every audit | The audit stops |
+| `gitleaks` on the path, or a running Docker | SEC-1 | The audit is incomplete |
+| GitHub CLI, signed in | CI-2, DOC-5, and sometimes GIT-2 and GIT-3 | `not verified` |
+| `npm` | SEC-3 on repositories with a lock file | `not verified` |
+
+Pack and install from a local folder, from `agents/repo-auditor`:
+
+```bash
+dotnet pack src/RepoAuditor.Cli --configuration Release --output packages
+dotnet tool install --global repo-auditor --version 0.1.0 --add-source packages
+```
+
+Audit a repository:
+
+```bash
+repo-auditor audit https://github.com/owner/name --type app --no-llm --config ../auditor.yaml --output ../audit
+```
+
+| Option | Meaning |
+|---|---|
+| `--type` | `app`, `desktop`, `library-cli` or `kit-docs`. You confirm it; it decides which checks apply |
+| `--no-llm` | Required in this release |
+| `--branch` | Branch to audit. Default: the default branch |
+| `--config` | Auditor configuration, kept outside the audited repository |
+| `--output` | Output folder, outside the audited repository |
+| `--allow-code-execution` | Builds, formats and tests the audited code. See the warning below |
+
+> **Warning:** `--allow-code-execution` runs the audited code on your machine, without isolation. Use it only on your own repositories. Without it, COD-1, COD-2, TST-1, TST-4, SEC-3 and the build part of DOC-2 are `not verified`.
+
+Exit codes: `0` audit completed, whatever the findings; `2` usage or configuration error; `3` audit incomplete because the secret scan could not be verified.
+
+## Auditor configuration
+
+```yaml
+allowedEmails:
+  - owner@example.com
+secretScan:
+  exclusions:
+    - repository: owner/name
+      fingerprint: "<commit>:<file>:<rule>:<line>"
+      reason: "Why this is not a secret and how it was checked"
+validationScripts:
+  - repository: owner/name
+    command: scripts/validate_docs.py
+```
+
+Exclude a secret scan result only after verifying that it is a false positive ([ADR 0006](../../docs/adr/0006-auditor-configuration.md)). A validation script counts for CI-3 in `kit-docs` repositories ([ADR 0007](../../docs/adr/0007-declared-validation-scripts.md)).
+
+## Limitations
+
+See [known limitations](../../docs/design/repo-auditor.md#known-limitations).
+
+## Development
+
+```bash
+dotnet test RepoAuditor.slnx
+```
+
+The tests use the real `git`, .NET SDK and `gitleaks` (or Docker), and download packages to build small seeded projects.

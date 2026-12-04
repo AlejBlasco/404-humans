@@ -24,6 +24,20 @@ repositoryTypes:
   - id: kit-docs
     notApplicable: [ARQ-2, ARQ-3, COD-1, COD-2, COD-3, COD-4, TST-1, TST-2, TST-3, TST-4, DOC-4, SEC-3, SEC-4, SEC-5, PERF-1, PERF-2, DEP-1, DEP-2, DEP-3]
 
+execution:
+  solutionFiles: ["**/*.sln", "**/*.slnx"]
+  projectFiles: ["**/*.csproj", "**/*.fsproj", "**/*.vbproj"]
+  testProjectFiles: ["**/*.csproj", "**/*.fsproj", "**/*.vbproj", "**/Directory.Build.props"]
+  testProjectSignals: ["Microsoft.NET.Test.Sdk", "<IsTestProject>true", "MSTest.Sdk", "TUnit"]
+  # The machine cannot build or run the code: not verified, never a finding.
+  environmentSignals: ["NETSDK1045", "NETSDK1147", "NU1301", "MSB4236", "A compatible .NET SDK was not found", "You must install or update .NET"]
+  # A test needs a service that is not available: not verified.
+  serviceSignals: ["DockerUnavailableException", "Docker is either not running or misconfigured", "Cannot connect to the Docker daemon", "A network-related or instance-specific error occurred", "Connection refused", "No connection could be made because the target machine actively refused it"]
+
+issues:
+  maximum: 8
+  frequencyWindowDays: 365
+
 checks:
   - id: ARQ-1
     kind: "S"
@@ -152,6 +166,8 @@ checks:
     kind: "S"
     priority: P1
     passesWhen: "Three consecutive test runs give the same result"
+    thresholds:
+      runs: 3
     issue:
       form: bug
       title: "Fix unstable tests"
@@ -205,6 +221,9 @@ checks:
     kind: "S"
     priority: P0
     passesWhen: "No secrets in the code or its history"
+    lists:
+      containerImage: ["ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f"]
+      repositorySettingFiles: ["**/.gitleaks.toml", "**/.gitleaksignore"]
     issue:
       form: bug
       title: "Rotate and remove exposed secrets"
@@ -216,6 +235,10 @@ checks:
     kind: "S"
     priority: P0
     passesWhen: "Authors and committers use only allowed email addresses"
+    lists:
+      allowedAddresses: ["noreply@github.com"]
+      allowedSuffixes: ["@users.noreply.github.com"]
+      botMarkers: ["[bot]@"]
     issue:
       form: debt
       title: "Remove addresses that are not allowed from the history"
@@ -228,6 +251,9 @@ checks:
     kind: "S"
     priority: P0
     passesWhen: "No dependencies with high or critical vulnerabilities"
+    lists:
+      failingSeverities: ["High", "Critical"]
+      npmLockFiles: ["**/package-lock.json"]
     issue:
       form: bug
       title: "Update vulnerable dependencies"
@@ -275,6 +301,8 @@ checks:
     kind: "S"
     priority: P0
     passesWhen: "The latest run on the default branch is green"
+    lists:
+      greenConclusions: ["success", "skipped", "neutral"]
     issue:
       form: bug
       title: "Turn the default branch green"
@@ -360,6 +388,8 @@ checks:
     kind: "S"
     priority: P1
     passesWhen: "The repository has a license, a description and topics"
+    lists:
+      licenseFiles: ["LICENSE*", "LICENCE*", "COPYING*"]
     issue:
       form: debt
       title: "Complete license, description and topics"
@@ -388,6 +418,8 @@ checks:
     kind: "S"
     priority: P2
     passesWhen: "The last 20 non-merge commits follow Conventional Commits"
+    thresholds:
+      commitWindow: 20
   - id: GIT-2
     kind: "S"
     priority: P1
@@ -404,6 +436,8 @@ checks:
     kind: "S"
     priority: P2
     passesWhen: "Recent changes go through pull requests or linked issues"
+    thresholds:
+      commitWindow: 20
   - id: DEP-1
     kind: "S/M"
     priority: P1
