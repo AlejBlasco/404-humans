@@ -1,6 +1,6 @@
 # repo-auditor: design
 
-Status: accepted. Scope of this design: release 0.1.0, a deterministic CLI that runs without a model, for .NET repositories and `kit-docs` repositories. Parts that arrive in 1.0.0 are marked.
+Status: accepted. Scope of this design: releases 0.1.x, a deterministic CLI that runs without a model, for .NET repositories and `kit-docs` repositories. Parts that arrive in 1.0.0 are marked.
 
 Decisions: [ADR 0001](../adr/0001-checklist-interpretation-rules.md) (interpretation rules), [ADR 0002](../adr/0002-cli-stack-and-architecture.md) (stack), [ADR 0003](../adr/0003-model-interface.md) (model interface), [ADR 0004](../adr/0004-distribution.md) (distribution), [ADR 0005](../adr/0005-telemetry-and-token-measurement.md) (telemetry), [ADR 0006](../adr/0006-auditor-configuration.md) (auditor configuration), [ADR 0007](../adr/0007-declared-validation-scripts.md) (declared validation scripts).
 
@@ -100,6 +100,7 @@ These details narrow the rules above. File name lists, signals and thresholds li
 | SEC-2 | Bots are recognised by `[bot]@` in the address. With no `allowedEmails`, the check is `not verified` even if every address is a `noreply` address or a bot, and the reason says how to configure them |
 | SEC-3, COD-1, TST-1 | Solutions at the repository root are built; without them, any solution, or else every project. A missing SDK or workload, or an unreachable package feed, gives `not verified` |
 | TST-1, TST-4 | A test that fails because a service of the closed list is missing gives `not verified`. Test names are reported without their arguments |
+| SEC-1, CI-3 | A reported secret adds an observation on how to declare a verified false positive. A `kit-docs` failure of CI-3 names `validationScripts` |
 | CI-2 | `success`, `skipped` and `neutral` are green. Workflows that were deleted or have no completed push run are not counted |
 | GIT-3 | A `#number`, or the address of an issue or pull request, counts as a reference |
 | GitHub checks | The repository name comes from the audited address, or from the `origin` of a local repository |
