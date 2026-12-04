@@ -1,0 +1,84 @@
+namespace RepoAuditor.Cli.Configuration;
+
+public sealed class UsageException(string message) : Exception(message);
+
+public sealed record AuditOptions(
+    string Repository,
+    string Type,
+    string? Branch,
+    string? ConfigurationFile,
+    string? Output,
+    bool AllowCodeExecution)
+{
+    public const string Usage = """
+        repo-auditor audit <repository> --type <type> --no-llm [options]
+
+          <repository>              Local path or URL that git can clone.
+          --type <type>             Repository type, confirmed by you: app, desktop, library-cli or kit-docs.
+          --no-llm                  Run without a model. Required in this version.
+          --branch <name>           Branch to audit. Default: the default branch.
+          --config <file>           Auditor configuration, outside the audited repository.
+          --output <folder>         Output folder, outside the audited repository.
+          --allow-code-execution    Off by default. Lets the audit build and test the audited code on this
+                                    machine, without isolation. Use it only on your own repositories.
+                                    No check uses it yet.
+
+        Exit codes: 0 audit completed, 2 usage or configuration error,
+        3 audit incomplete because the secret scan could not be verified.
+        """;
+
+    public static AuditOptions Parse(IReadOnlyList<string> arguments, IEnumerable<string> types)
+    {
+        if (arguments.Count == 0 || arguments[0] != "audit")
+        {
+            throw new UsageException("The only command is 'audit'.");
+        }
+
+        string? repository = null, type = null, branch = null, configuration = null, output = null;
+        bool noModel = false, allowCodeExecution = false;
+
+        for (var i = 1; i < arguments.Count; i++)
+        {
+            var argument = arguments[i];
+            string Value() => i + 1 < arguments.Count && !arguments[i + 1].StartsWith('-')
+                ? arguments[++i]
+                : throw new UsageException($"{argument} needs a value.");
+
+            switch (argument)
+            {
+                case "--type": type = Value(); break;
+                case "--branch": branch = Value(); break;
+                case "--config": configuration = Value(); break;
+                case "--output": output = Value(); break;
+                case "--no-llm": noModel = true; break;
+                case "--allow-code-execution": allowCodeExecution = true; break;
+                default:
+                    if (argument.StartsWith('-'))
+                    {
+                        throw new UsageException($"Unknown option: {argument}");
+                    }
+
+                    repository = repository is null ? argument : throw new UsageException("Only one repository can be audited.");
+                    break;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(repository))
+        {
+            throw new UsageException("The repository is missing.");
+        }
+
+        var allowedTypes = types.ToList();
+        if (type is null || !allowedTypes.Contains(type))
+        {
+            throw new UsageException($"--type is required and must be one of: {string.Join(", ", allowedTypes)}.");
+        }
+
+        if (!noModel)
+        {
+            throw new UsageException("--no-llm is required: model checks arrive in 1.0.0.");
+        }
+
+        return new AuditOptions(repository, type, branch, configuration, output, allowCodeExecution);
+    }
+}

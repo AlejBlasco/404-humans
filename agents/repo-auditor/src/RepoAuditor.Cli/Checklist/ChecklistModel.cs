@@ -1,0 +1,71 @@
+namespace RepoAuditor.Cli.Checklist;
+
+public sealed class ChecklistDefinition
+{
+    public int Version { get; set; }
+
+    public List<Criterion> Criteria { get; set; } = [];
+
+    public string SecretScanCheck { get; set; } = "";
+
+    public int SecretScanFailureCap { get; set; }
+
+    public List<RepositoryType> RepositoryTypes { get; set; } = [];
+
+    public List<CheckDefinition> Checks { get; set; } = [];
+}
+
+public sealed class Criterion
+{
+    public string Id { get; set; } = "";
+
+    public string Name { get; set; } = "";
+
+    public int Weight { get; set; }
+}
+
+public sealed class RepositoryType
+{
+    public string Id { get; set; } = "";
+
+    public List<string> NotApplicable { get; set; } = [];
+}
+
+public sealed class CheckDefinition
+{
+    public const string Script = "S";
+    public const string Mixed = "S/M";
+    public const string Model = "M";
+
+    public string Id { get; set; } = "";
+
+    public string Kind { get; set; } = "";
+
+    public string Priority { get; set; } = "";
+
+    public string PassesWhen { get; set; } = "";
+
+    public Dictionary<string, List<string>> Lists { get; set; } = [];
+
+    public Dictionary<string, int> Thresholds { get; set; } = [];
+
+    public IssueTemplate? Issue { get; set; }
+
+    public string CriterionId => Id[..Id.LastIndexOf('-')];
+
+    public IReadOnlyList<string> List(string name) =>
+        Lists.TryGetValue(name, out var values)
+            ? values
+            : throw new ChecklistException($"{Id}: the list '{name}' is missing in the checklist.");
+}
+
+public sealed class IssueTemplate
+{
+    public string Form { get; set; } = "";
+
+    public string Title { get; set; } = "";
+
+    public Dictionary<string, string> Fields { get; set; } = [];
+}
+
+public sealed class ChecklistException(string message) : Exception(message);

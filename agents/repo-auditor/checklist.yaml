@@ -1,0 +1,439 @@
+# repo-auditor checklist. Rules, weights and priorities are data: the code reads them from here.
+# Cost ranges in issue texts are rough defaults in person-days.
+version: 1
+
+criteria:
+  - { id: ARQ, name: "Architecture and design", weight: 15 }
+  - { id: COD, name: "Code quality", weight: 15 }
+  - { id: TST, name: "Testing", weight: 15 }
+  - { id: DEC, name: "Maturity and decisions", weight: 10 }
+  - { id: SEC, name: "Security", weight: 10 }
+  - { id: CI, name: "CI/CD", weight: 10 }
+  - { id: DOC, name: "Documentation", weight: 10 }
+  - { id: PERF, name: "Performance and scalability", weight: 5 }
+  - { id: GIT, name: "History and collaboration", weight: 5 }
+  - { id: DEP, name: "Deployment and observability", weight: 5 }
+
+secretScanCheck: SEC-1
+secretScanFailureCap: 59
+
+repositoryTypes:
+  - { id: app, notApplicable: [] }
+  - { id: desktop, notApplicable: [PERF-2, DEP-2, DEP-3] }
+  - { id: library-cli, notApplicable: [DOC-4, SEC-5, PERF-2, DEP-1, DEP-2, DEP-3] }
+  - id: kit-docs
+    notApplicable: [ARQ-2, ARQ-3, COD-1, COD-2, COD-3, COD-4, TST-1, TST-2, TST-3, TST-4, DOC-4, SEC-3, SEC-4, SEC-5, PERF-1, PERF-2, DEP-1, DEP-2, DEP-3]
+
+checks:
+  - id: ARQ-1
+    kind: "S"
+    priority: P1
+    passesWhen: "An Architecture section in the README or an architecture document exists"
+    lists:
+      files: ["ARCHITECTURE.md", "docs/architecture.md", "docs/architecture/*.md"]
+      readmeHeadings: ["Architecture", "Arquitectura"]
+    issue:
+      form: debt
+      title: "Document the architecture"
+      fields:
+        hurts: "Developers and reviewers who need to understand the system"
+        cost: "0.5 to 1 person-days"
+        risk: "Design intent is lost and changes drift"
+        priority: "Soon"
+  - id: ARQ-2
+    kind: "S/M"
+    priority: P1
+    passesWhen: "No circular dependencies or references that break the declared layers"
+    lists:
+      projectFiles: ["**/*.csproj", "**/*.fsproj", "**/*.vbproj"]
+    issue:
+      form: debt
+      title: "Remove dependencies that break the declared layers"
+      fields:
+        hurts: "Developers who change the affected projects"
+        cost: "1 to 3 person-days"
+        risk: "Layers erode and changes spread across projects"
+        priority: "Soon"
+  - id: ARQ-3
+    kind: "M"
+    priority: P1
+    passesWhen: "The code matches the documented architecture"
+    issue:
+      form: debt
+      title: "Align code and documented architecture"
+      fields:
+        hurts: "Developers who rely on the documentation"
+        cost: "0.5 to 3 person-days"
+        risk: "Decisions are taken on a wrong picture of the system"
+        priority: "Soon"
+  - id: COD-1
+    kind: "S"
+    priority: P1
+    passesWhen: "The solution builds without warnings"
+    issue:
+      form: debt
+      title: "Fix build warnings"
+      fields:
+        hurts: "Developers"
+        cost: "0.5 to 2 person-days"
+        risk: "Real problems hide among warnings"
+        priority: "Soon"
+  - id: COD-2
+    kind: "S"
+    priority: P1
+    passesWhen: "The formatter or linter reports no changes"
+    issue:
+      form: debt
+      title: "Apply the formatter"
+      fields:
+        hurts: "Developers and reviewers"
+        cost: "0.5 to 1 person-days"
+        risk: "Reviews carry formatting noise"
+        priority: "Soon"
+  - id: COD-3
+    kind: "S/M"
+    priority: P2
+    passesWhen: "No large blocks of commented-out code, dead files or TODOs without an issue"
+    lists:
+      todoExtensions: [".cs", ".razor", ".js", ".ts", ".sh", ".ps1", ".py", ".yml", ".yaml", ".csproj"]
+      commentedCodeFiles: ["**/*.cs", "**/*.razor", ".github/workflows/*.yml", ".github/workflows/*.yaml"]
+      todoMarkers: ["TODO", "FIXME", "HACK"]
+      skippedFiles: ["**/wwwroot/lib/**", "**/node_modules/**", "**/vendor/**", "**/*.min.js", "**/*.min.css"]
+    thresholds:
+      minimumBlockLines: 5
+  - id: COD-4
+    kind: "M"
+    priority: P1
+    passesWhen: "Errors are handled explicitly and no exception is silenced"
+    issue:
+      form: debt
+      title: "Stop silencing exceptions"
+      fields:
+        hurts: "Developers and operators who diagnose failures"
+        cost: "0.5 to 2 person-days"
+        risk: "Failures happen without a trace"
+        priority: "Soon"
+  - id: TST-1
+    kind: "S"
+    priority: P0
+    passesWhen: "Tests exist and pass from a clean clone"
+    issue:
+      form: bug
+      title: "Make the tests pass from a clean clone"
+      fields:
+        expected: "The test suite passes on a clean clone."
+        impact: "Critical - money, personal data or availability is affected, no workaround"
+        cost: "1 to 3 person-days"
+  - id: TST-2
+    kind: "M"
+    priority: P1
+    passesWhen: "Tests cover the main features the README announces"
+    issue:
+      form: debt
+      title: "Cover the main features with tests"
+      fields:
+        hurts: "Users of the untested features and developers"
+        cost: "1 to 5 person-days"
+        risk: "Regressions reach users"
+        priority: "Soon"
+  - id: TST-3
+    kind: "M"
+    priority: P1
+    passesWhen: "Each main feature has at least one negative or error case"
+    issue:
+      form: debt
+      title: "Add negative cases for the main features"
+      fields:
+        hurts: "Users who hit error paths"
+        cost: "1 to 3 person-days"
+        risk: "Error paths break unnoticed"
+        priority: "Soon"
+  - id: TST-4
+    kind: "S"
+    priority: P1
+    passesWhen: "Three consecutive test runs give the same result"
+    issue:
+      form: bug
+      title: "Fix unstable tests"
+      fields:
+        expected: "Three consecutive runs give the same result for every test."
+        impact: "High - a main flow is broken or the workaround is painful"
+        cost: "0.5 to 3 person-days"
+  - id: DEC-1
+    kind: "S"
+    priority: P1
+    passesWhen: "An ADR or decision document exists"
+    lists:
+      files: ["DECISIONS.md", "docs/adr/[0-9][0-9][0-9][0-9]-*.md"]
+      docsHeadings: ["Decisions", "Design decisions", "Architecture decisions", "Decisiones de diseño", "Decisiones de arquitectura"]
+    issue:
+      form: debt
+      title: "Record the main decisions"
+      fields:
+        hurts: "Developers who ask why the system is built this way"
+        cost: "0.5 to 2 person-days"
+        risk: "Decisions are reopened or reversed by accident"
+        priority: "Soon"
+  - id: DEC-2
+    kind: "M"
+    priority: P1
+    passesWhen: "The main decisions compare alternatives and trade-offs"
+    issue:
+      form: debt
+      title: "Compare alternatives in the main decisions"
+      fields:
+        hurts: "Developers who revisit a decision"
+        cost: "0.5 to 2 person-days"
+        risk: "Decisions cannot be judged when the context changes"
+        priority: "Soon"
+  - id: DEC-3
+    kind: "S"
+    priority: P1
+    passesWhen: "A limitations or technical debt section or document exists"
+    lists:
+      files: ["LIMITATIONS.md", "TECHNICAL_DEBT.md", "docs/technical-debt.md"]
+      headings: ["Limitations", "Known limitations", "Technical debt", "Limitaciones", "Deuda técnica"]
+    issue:
+      form: debt
+      title: "Document limitations and technical debt"
+      fields:
+        hurts: "Users and maintainers"
+        cost: "0.5 to 1 person-days"
+        risk: "Known problems are rediscovered"
+        priority: "Soon"
+  - id: SEC-1
+    kind: "S"
+    priority: P0
+    passesWhen: "No secrets in the code or its history"
+    issue:
+      form: bug
+      title: "Rotate and remove exposed secrets"
+      fields:
+        expected: "No secret exists in the code or its history."
+        impact: "Critical - money, personal data or availability is affected, no workaround"
+        cost: "0.5 to 2 person-days"
+  - id: SEC-2
+    kind: "S"
+    priority: P0
+    passesWhen: "Authors and committers use only allowed email addresses"
+    issue:
+      form: debt
+      title: "Remove addresses that are not allowed from the history"
+      fields:
+        hurts: "The owners of the exposed addresses"
+        cost: "0.5 to 1 person-days"
+        risk: "Private or employer addresses stay public"
+        priority: "Now"
+  - id: SEC-3
+    kind: "S"
+    priority: P0
+    passesWhen: "No dependencies with high or critical vulnerabilities"
+    issue:
+      form: bug
+      title: "Update vulnerable dependencies"
+      fields:
+        expected: "No dependency has a known high or critical vulnerability."
+        impact: "Critical - money, personal data or availability is affected, no workaround"
+        cost: "0.5 to 3 person-days"
+  - id: SEC-4
+    kind: "M"
+    priority: P0
+    passesWhen: "Configuration is secure by default and logs hold no sensitive data"
+    issue:
+      form: debt
+      title: "Secure the default configuration and logs"
+      fields:
+        hurts: "Users whose data or sessions are exposed"
+        cost: "0.5 to 3 person-days"
+        risk: "Data exposure or abuse in a deployed instance"
+        priority: "Now"
+  - id: SEC-5
+    kind: "M"
+    priority: P0
+    passesWhen: "Entry points check authorization and validate input"
+    issue:
+      form: debt
+      title: "Check authorization and validate input at entry points"
+      fields:
+        hurts: "Users whose data can be read or changed"
+        cost: "0.5 to 3 person-days"
+        risk: "Unauthorized access or invalid data"
+        priority: "Now"
+  - id: CI-1
+    kind: "S"
+    priority: P1
+    passesWhen: "A workflow runs on pull requests"
+    issue:
+      form: debt
+      title: "Run a workflow on pull requests"
+      fields:
+        hurts: "Developers and reviewers"
+        cost: "0.5 to 1 person-days"
+        risk: "Broken changes are merged"
+        priority: "Soon"
+  - id: CI-2
+    kind: "S"
+    priority: P0
+    passesWhen: "The latest run on the default branch is green"
+    issue:
+      form: bug
+      title: "Turn the default branch green"
+      fields:
+        expected: "The latest runs on the default branch succeed."
+        impact: "High - a main flow is broken or the workaround is painful"
+        cost: "0.5 to 2 person-days"
+  - id: CI-3
+    kind: "S"
+    priority: P1
+    passesWhen: "The workflow builds and tests; in documentation repositories it validates links or format"
+    lists:
+      buildCommands: ["dotnet build", "dotnet publish"]
+      testCommands: ["dotnet test"]
+      documentationSignals: ["lychee", "markdown-link-check", "markdownlint", "prettier --check", "super-linter"]
+    issue:
+      form: debt
+      title: "Build and test in the pull request workflow"
+      fields:
+        hurts: "Developers and reviewers"
+        cost: "0.5 to 1 person-days"
+        risk: "Broken changes are merged"
+        priority: "Soon"
+  - id: CI-4
+    kind: "S"
+    priority: P2
+    passesWhen: "Automatic analysis is configured"
+    lists:
+      files: [".github/dependabot.yml", ".github/dependabot.yaml"]
+      signals: ["github/codeql-action/init", "github/codeql-action/analyze", "dotnet format", "super-linter", "megalinter", "lychee", "markdownlint", "actionlint", "eslint"]
+  - id: DOC-1
+    kind: "M"
+    priority: P1
+    passesWhen: "The README is in English and explains problem, solution and stack at the start"
+    issue:
+      form: debt
+      title: "Explain problem, solution and stack at the start of the README"
+      fields:
+        hurts: "Readers who evaluate the project"
+        cost: "0.5 to 1 person-days"
+        risk: "Readers leave before understanding the project"
+        priority: "Soon"
+  - id: DOC-2
+    kind: "S/M"
+    priority: P0
+    passesWhen: "The start or usage instructions work from a clean clone"
+    issue:
+      form: bug
+      title: "Fix the start instructions"
+      fields:
+        expected: "Following the instructions on a clean clone gives a working result."
+        impact: "High - a main flow is broken or the workaround is painful"
+        cost: "0.5 to 2 person-days"
+  - id: DOC-3
+    kind: "M"
+    priority: P1
+    passesWhen: "The required configuration is documented"
+    issue:
+      form: debt
+      title: "Document the required configuration"
+      fields:
+        hurts: "People who install or run the project"
+        cost: "0.5 to 1 person-days"
+        risk: "The project cannot be configured without reading the code"
+        priority: "Soon"
+  - id: DOC-4
+    kind: "S"
+    priority: P1
+    passesWhen: "The README has images, a demo link or an examples section"
+    lists:
+      badgeMarkers: ["img.shields.io", "badgen.net", "badge"]
+      linkWords: ["demo", "live", "producción"]
+      headings: ["Examples", "Usage examples", "Ejemplos"]
+    issue:
+      form: debt
+      title: "Show the project in the README"
+      fields:
+        hurts: "Readers who evaluate the project"
+        cost: "0.5 to 1 person-days"
+        risk: "Readers cannot see what the project does"
+        priority: "Soon"
+  - id: DOC-5
+    kind: "S"
+    priority: P1
+    passesWhen: "The repository has a license, a description and topics"
+    issue:
+      form: debt
+      title: "Complete license, description and topics"
+      fields:
+        hurts: "People who search for or want to reuse the project"
+        cost: "up to 0.5 person-days"
+        risk: "The project is hard to find or cannot legally be reused"
+        priority: "Soon"
+  - id: PERF-1
+    kind: "M"
+    priority: P1
+    passesWhen: "No evident performance problems"
+    issue:
+      form: debt
+      title: "Fix evident performance problems"
+      fields:
+        hurts: "Users of the slow paths"
+        cost: "0.5 to 3 person-days"
+        risk: "The system slows down or runs out of resources"
+        priority: "Soon"
+  - id: PERF-2
+    kind: "M"
+    priority: P2
+    passesWhen: "Every performance or scale claim is measured or declared a limit"
+  - id: GIT-1
+    kind: "S"
+    priority: P2
+    passesWhen: "The last 20 non-merge commits follow Conventional Commits"
+  - id: GIT-2
+    kind: "S"
+    priority: P1
+    passesWhen: "A release or tag with semantic versioning and notes exists"
+    issue:
+      form: debt
+      title: "Publish a versioned release with notes"
+      fields:
+        hurts: "Users who need to know what changed"
+        cost: "up to 0.5 person-days"
+        risk: "Nobody can tell which version runs"
+        priority: "Soon"
+  - id: GIT-3
+    kind: "S"
+    priority: P2
+    passesWhen: "Recent changes go through pull requests or linked issues"
+  - id: DEP-1
+    kind: "S/M"
+    priority: P1
+    passesWhen: "The environment is reproducible"
+    lists:
+      files: ["**/Dockerfile*", "**/docker-compose*.yml", "**/docker-compose*.yaml", "**/compose*.yml", "**/compose*.yaml", ".devcontainer/devcontainer.json", "**/*.tf", "**/*.bicep", "scripts/setup.*"]
+    issue:
+      form: debt
+      title: "Make the environment reproducible"
+      fields:
+        hurts: "Developers who set up the project"
+        cost: "0.5 to 3 person-days"
+        risk: "Setups differ and failures cannot be reproduced"
+        priority: "Soon"
+  - id: DEP-2
+    kind: "M"
+    priority: P1
+    passesWhen: "Configuration is externalized per environment"
+    issue:
+      form: debt
+      title: "Externalize configuration per environment"
+      fields:
+        hurts: "People who deploy the project"
+        cost: "0.5 to 2 person-days"
+        risk: "Changing environment requires changing code"
+        priority: "Soon"
+  - id: DEP-3
+    kind: "S/M"
+    priority: P2
+    passesWhen: "Structured logs or a health check exist"
+    lists:
+      packages: ["Serilog", "OpenTelemetry"]
+      codeSignals: ["AddHealthChecks", "MapHealthChecks"]

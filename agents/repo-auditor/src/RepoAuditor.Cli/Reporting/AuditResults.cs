@@ -1,0 +1,54 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using RepoAuditor.Cli.Checks;
+using RepoAuditor.Cli.Scoring;
+
+namespace RepoAuditor.Cli.Reporting;
+
+public sealed record CheckReport(
+    string Id,
+    string Kind,
+    string Priority,
+    CheckResult Result,
+    string? Reason,
+    IReadOnlyList<Evidence> Evidence);
+
+public sealed record TokenUsage(long Input, long Output, long CacheRead, long CacheCreation, long Total)
+{
+    public static TokenUsage None { get; } = new(0, 0, 0, 0, 0);
+}
+
+public sealed record AuditResults(
+    int SchemaVersion,
+    int ChecklistVersion,
+    string Repository,
+    string Branch,
+    string Commit,
+    string Type,
+    string Mode,
+    bool AllowCodeExecution,
+    bool Partial,
+    bool Incomplete,
+    ScoreCard Score,
+    IReadOnlyList<CheckReport> Checks,
+    IReadOnlyDictionary<string, string> Tools,
+    string OperatingSystem,
+    DateTimeOffset StartedAtUtc,
+    double DurationSeconds,
+    IReadOnlyList<string> Errors,
+    TokenUsage Tokens)
+{
+    public const int CurrentSchemaVersion = 1;
+
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = true,
+        NewLine = "\n",
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower) },
+    };
+
+    public string ToJson() => JsonSerializer.Serialize(this, Options) + "\n";
+}

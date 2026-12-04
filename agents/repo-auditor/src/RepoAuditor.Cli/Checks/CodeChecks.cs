@@ -1,0 +1,195 @@
+using System.Text.RegularExpressions;
+using System.Xml;
+using System.Xml.Linq;
+using RepoAuditor.Cli.Checklist;
+
+namespace RepoAuditor.Cli.Checks;
+
+/// <summary>ARQ-2, script part: project references have no cycles.</summary>
+public sealed class ProjectCycleCheck : ICheck
+{
+    public string Id => "ARQ-2";
+
+    public CheckOutcome Run(RepositorySnapshot repository, CheckDefinition definition, string repositoryType)
+    {
+        var graph = new SortedDictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        var unreadable = new List<string>();
+        foreach (var project in repository.Matching(definition.List("projectFiles")))
+        {
+            try
+            {
+                graph[project] = XDocument.Parse(repository.ReadText(project))
+                    .Descendants()
+                    .Where(e => e.Name.LocalName == "ProjectReference")
+                    .Select(e => (string?)e.Attribute("Include"))
+                    .OfType<string>()
+                    .Select(include => Resolve(project, include))
+                    .ToList();
+            }
+            catch (XmlException)
+            {
+                unreadable.Add(project);
+            }
+        }
+
+        var cycle = FindCycle(graph);
+        if (cycle is not null)
+        {
+            return CheckOutcome.Fail(new Evidence(cycle[0], $"circular reference: {string.Join(" -> ", cycle)}"));
+        }
+
+        var note = unreadable.Count > 0 ? $" Unreadable projects: {string.Join(", ", unreadable)}." : "";
+        return CheckOutcome.NotVerified($"No cycles among {graph.Count} projects. Declared layers need a model.{note}");
+    }
+
+    private static string Resolve(string project, string include)
+    {
+        var segments = project.Split('/').SkipLast(1).ToList();
+        foreach (var segment in include.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (segment == ".." && segments.Count > 0)
+            {
+                segments.RemoveAt(segments.Count - 1);
+            }
+            else if (segment != ".")
+            {
+                segments.Add(segment);
+            }
+        }
+
+        return string.Join('/', segments);
+    }
+
+    private static List<string>? FindCycle(IDictionary<string, List<string>> graph)
+    {
+        var done = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var path = new List<string>();
+
+        List<string>? Visit(string node)
+        {
+            var seen = path.FindIndex(p => p.Equals(node, StringComparison.OrdinalIgnoreCase));
+            if (seen >= 0)
+            {
+                return [.. path.Skip(seen), node];
+            }
+
+            if (done.Contains(node) || !graph.TryGetValue(node, out var references))
+            {
+                return null;
+            }
+
+            path.Add(node);
+            foreach (var reference in references)
+            {
+                if (Visit(reference) is { } cycle)
+                {
+                    return cycle;
+                }
+            }
+
+            path.RemoveAt(path.Count - 1);
+            done.Add(node);
+            return null;
+        }
+
+        foreach (var node in graph.Keys)
+        {
+            if (Visit(node) is { } cycle)
+            {
+                return cycle;
+            }
+        }
+
+        return null;
+    }
+}
+
+/// <summary>COD-3, script part: large blocks of commented-out code and TODOs without an issue.</summary>
+public sealed partial class LeftoverCodeCheck : ICheck
+{
+    public string Id => "COD-3";
+
+    public CheckOutcome Run(RepositorySnapshot repository, CheckDefinition definition, string repositoryType)
+    {
+        var minimum = definition.Thresholds["minimumBlockLines"];
+        var skipped = repository.Matching(definition.List("skippedFiles")).ToHashSet();
+        var commented = repository.Matching(definition.List("commentedCodeFiles")).ToHashSet();
+        var markers = new Regex($@"(?://|#|/\*|<!--|@\*|^\s*\*)\s*(?:{string.Join('|', definition.List("todoMarkers").Select(Regex.Escape))})\b");
+        var extensions = definition.List("todoExtensions");
+        var findings = new List<Evidence>();
+
+        foreach (var file in repository.Files.Where(f => !skipped.Contains(f)))
+        {
+            var isCommentCandidate = commented.Contains(file);
+            var isTodoCandidate = extensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase);
+            if (!isCommentCandidate && !isTodoCandidate)
+            {
+                continue;
+            }
+
+            var lines = repository.ReadLines(file);
+            if (isTodoCandidate)
+            {
+                findings.AddRange(lines
+                    .Select((text, index) => (text, index))
+                    .Where(l => markers.IsMatch(l.text) && !IssueReferencePattern().IsMatch(l.text))
+                    .Select(l => new Evidence($"{file}:{l.index + 1}", "marker without an issue reference")));
+            }
+
+            if (isCommentCandidate)
+            {
+                var isYaml = file.EndsWith(".yml", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase);
+                var blocks = isYaml ? YamlBlocks(lines) : CSharpBlocks(lines);
+                findings.AddRange(blocks
+                    .Where(b => b.Length >= minimum)
+                    .Select(b => new Evidence($"{file}:{b.Start}", $"{b.Length} lines of commented-out code")));
+            }
+        }
+
+        return findings.Count > 0
+            ? CheckOutcome.Fail(findings)
+            : CheckOutcome.NotVerified("No commented-out blocks or unlinked markers found. Dead files need a model.");
+    }
+
+    private static IEnumerable<(int Start, int Length)> CSharpBlocks(IReadOnlyList<string> lines) =>
+        Runs(lines, line =>
+        {
+            var text = line.TrimStart();
+            return text.StartsWith("//", StringComparison.Ordinal)
+                && !text.StartsWith("///", StringComparison.Ordinal)
+                && CSharpCodePattern().IsMatch(text[2..].Trim());
+        });
+
+    // A comment block counts as code when at least two of its lines are workflow keys.
+    private static IEnumerable<(int Start, int Length)> YamlBlocks(IReadOnlyList<string> lines) =>
+        Runs(lines, line => line.TrimStart().StartsWith('#'))
+            .Where(b => lines.Skip(b.Start - 1).Take(b.Length).Count(l => YamlKeyPattern().IsMatch(l)) >= 2);
+
+    private static IEnumerable<(int Start, int Length)> Runs(IReadOnlyList<string> lines, Func<string, bool> belongs)
+    {
+        var start = 0;
+        for (var i = 0; i <= lines.Count; i++)
+        {
+            if (i < lines.Count && belongs(lines[i]))
+            {
+                continue;
+            }
+
+            if (i > start)
+            {
+                yield return (start + 1, i - start);
+            }
+
+            start = i + 1;
+        }
+    }
+
+    [GeneratedRegex(@"[;{}]$|^\.\w+\(|^\[\w+.*\]$|^(?:if|for|foreach|while|switch|catch)\s*\(|^var\s+\w+\s*=")]
+    private static partial Regex CSharpCodePattern();
+
+    [GeneratedRegex(@"^\s*#\s*(?:-\s+)?(?:name|uses|run|with|steps|if|env):(?:\s|$)")]
+    private static partial Regex YamlKeyPattern();
+
+    [GeneratedRegex(@"#\d+|/issues/\d+")]
+    private static partial Regex IssueReferencePattern();
+}

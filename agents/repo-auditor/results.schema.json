@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "repo-auditor results",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "checklistVersion", "repository", "branch", "commit", "type", "mode", "allowCodeExecution", "partial", "incomplete", "score", "checks", "tools", "operatingSystem", "startedAtUtc", "durationSeconds", "errors", "tokens"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "checklistVersion": { "type": "integer" },
+    "repository": { "type": "string" },
+    "branch": { "type": "string" },
+    "commit": { "type": "string" },
+    "type": { "enum": ["app", "desktop", "library-cli", "kit-docs"] },
+    "mode": { "const": "no-llm" },
+    "allowCodeExecution": { "type": "boolean" },
+    "partial": { "type": "boolean" },
+    "incomplete": { "type": "boolean" },
+    "score": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total", "raw", "cappedBySecretScan", "incomplete", "criteria"],
+      "properties": {
+        "total": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "raw": { "type": "number" },
+        "cappedBySecretScan": { "type": "boolean" },
+        "incomplete": { "type": "boolean" },
+        "criteria": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "weight", "passed", "applicable", "score"],
+            "properties": {
+              "id": { "type": "string" },
+              "weight": { "type": "integer" },
+              "passed": { "type": "integer" },
+              "applicable": { "type": "integer" },
+              "score": { "type": "number" }
+            }
+          }
+        }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "priority", "result", "reason", "evidence"],
+        "properties": {
+          "id": { "type": "string" },
+          "kind": { "enum": ["S", "S/M", "M"] },
+          "priority": { "enum": ["P0", "P1", "P2"] },
+          "result": { "enum": ["pass", "fail", "not_applicable", "not_verified"] },
+          "reason": { "type": ["string", "null"] },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["location", "detail"],
+              "properties": {
+                "location": { "type": "string" },
+                "detail": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "tools": { "type": "object", "additionalProperties": { "type": "string" } },
+    "operatingSystem": { "type": "string" },
+    "startedAtUtc": { "type": "string", "format": "date-time" },
+    "durationSeconds": { "type": "number" },
+    "errors": { "type": "array", "items": { "type": "string" } },
+    "tokens": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["input", "output", "cacheRead", "cacheCreation", "total"],
+      "properties": {
+        "input": { "type": "integer" },
+        "output": { "type": "integer" },
+        "cacheRead": { "type": "integer" },
+        "cacheCreation": { "type": "integer" },
+        "total": { "type": "integer" }
+      }
+    }
+  }
+}

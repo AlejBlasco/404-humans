@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RepoAuditor.Cli/RepoAuditor.Cli.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RepoAuditor.Cli.Tests/RepoAuditor.Cli.Tests.csproj" />
+  </Folder>
+</Solution>
