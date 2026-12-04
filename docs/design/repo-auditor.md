@@ -2,7 +2,7 @@
 
 Status: accepted. Scope of this design: release 0.1.0, a deterministic CLI that runs without a model, for .NET repositories and `kit-docs` repositories. Parts that arrive in 1.0.0 are marked.
 
-Decisions: [ADR 0001](../adr/0001-checklist-interpretation-rules.md) (interpretation rules), [ADR 0002](../adr/0002-cli-stack-and-architecture.md) (stack), [ADR 0003](../adr/0003-model-interface.md) (model interface), [ADR 0004](../adr/0004-distribution.md) (distribution), [ADR 0005](../adr/0005-telemetry-and-token-measurement.md) (telemetry), [ADR 0006](../adr/0006-auditor-configuration.md) (auditor configuration).
+Decisions: [ADR 0001](../adr/0001-checklist-interpretation-rules.md) (interpretation rules), [ADR 0002](../adr/0002-cli-stack-and-architecture.md) (stack), [ADR 0003](../adr/0003-model-interface.md) (model interface), [ADR 0004](../adr/0004-distribution.md) (distribution), [ADR 0005](../adr/0005-telemetry-and-token-measurement.md) (telemetry), [ADR 0006](../adr/0006-auditor-configuration.md) (auditor configuration), [ADR 0007](../adr/0007-declared-validation-scripts.md) (declared validation scripts).
 
 ## Command
 
@@ -18,7 +18,7 @@ repo-auditor audit <repository> --type <app|desktop|library-cli|kit-docs> --no-l
 
 ## Flow
 
-1. Clone the repository from scratch (a mirror for history, a working copy with `core.autocrlf=false`) and record the commit.
+1. Clone the repository from scratch (a mirror for history, a working copy with `core.autocrlf=false`) and record the commit. Checks that execute code use a second working copy.
 2. Run the script checks. Each one returns a result and its evidence.
 3. Compute the score from `checklist.yaml`.
 4. Write `results.json`, `report.md` and the issue proposal from templates.
@@ -30,7 +30,7 @@ Nothing is created on GitHub.
 | File | Content |
 |---|---|
 | `checklist.yaml` | Checklist version, criteria and weights, repository types, and per check: kind, priority, closed lists, issue form and fixed texts |
-| Auditor configuration | Allowed emails and secret scan exclusions ([ADR 0006](../adr/0006-auditor-configuration.md)) |
+| Auditor configuration | Allowed emails and secret scan exclusions ([ADR 0006](../adr/0006-auditor-configuration.md)), declared validation scripts ([ADR 0007](../adr/0007-declared-validation-scripts.md)) |
 | `results.json` | Schema version, checklist version, repository, branch, commit, type, tool versions, operating system, per check result and evidence, score per criterion, total, partial and incomplete flags, duration, errors |
 | `report.md` | Summary, score per criterion, findings, not verified, observations, consumption |
 | `issues/` | One milestone and up to 8 issue drafts: P0 first, then P1, in checklist order. P2 is only listed. A warning appears when there are more than 8 P0 |
@@ -96,8 +96,15 @@ These details narrow the rules above. File name lists, signals and thresholds li
 | Check | Detail |
 |---|---|
 | ARQ-2 | Only `ProjectReference` entries of project files are followed |
+| SEC-1 | The scan reads a bare mirror with the auditor's own configuration and ignore file, and ignores inline allow comments. A scan that reads no commit is `not verified` |
+| SEC-2 | Bots are recognised by `[bot]@` in the address |
+| SEC-3, COD-1, TST-1 | Solutions at the repository root are built; without them, any solution, or else every project. A missing SDK or workload, or an unreachable package feed, gives `not verified` |
+| TST-1, TST-4 | A test that fails because a service of the closed list is missing gives `not verified`. Test names are reported without their arguments |
+| CI-2 | `success`, `skipped` and `neutral` are green. Workflows that were deleted or have no completed push run are not counted |
+| GIT-3 | A `#number`, or the address of an issue or pull request, counts as a reference |
+| GitHub checks | The repository name comes from the audited address, or from the `origin` of a local repository |
 | COD-3 | C# and Razor: consecutive `//` lines that look like statements; documentation comments are ignored. Workflows: a comment block with at least two lines that are workflow keys |
-| CI-3 | Only `run` and `uses` values of pull request workflows count. A test command counts as a build unless it uses `--no-build`. Without a signal, a called workflow gives `not verified`. A custom validation script is not recognised |
+| CI-3 | Only `run` and `uses` values of pull request workflows count. A test command counts as a build unless it uses `--no-build`. Without a signal, a called workflow gives `not verified`. A custom validation script counts only when the auditor configuration declares it |
 | DOC-2 | Cited paths are the targets of README links and images. Paths written only as code are not checked. Matching is case-sensitive |
 | DOC-4 | The demo link words must be whole words |
 
@@ -107,18 +114,19 @@ These details narrow the rules above. File name lists, signals and thresholds li
 agents/repo-auditor/
   checklist.yaml
   results.schema.json
-  src/RepoAuditor.Cli/        Checklist/ Checks/ Configuration/ Tools/ Scoring/ Reporting/ Templates/
+  src/RepoAuditor.Cli/        Checklist/ Checks/ Configuration/ Tools/ Scoring/ Reporting/
   tests/RepoAuditor.Cli.Tests/  unit tests and seeded fixture repositories
 ```
 
-- `Tools/` is the only code that starts processes (`git`, `gh`, `dotnet`, `gitleaks`) or reaches the network. Tests replace it.
+- `Tools/` is the only code that starts processes (`git`, `gh`, `dotnet`, `gitleaks`, `docker`, `npm`) or reaches the network. Tests replace it.
 - One class per check, returning the same result type.
 
 ## Testing
 
 - Each script check has at least one fixture that passes and one with a seeded fault.
 - SEC-1 fixtures cover exclusions stored in the audited repository (`.gitleaksignore`, `.gitleaks.toml`, inline comment): the secret must still be reported. Seeded secrets are fake.
-- GitHub answers are recorded fixtures.
+- GitHub answers are fixtures written after the shape of real ones.
+- Secret scan and execution tests run the real tools.
 - A manual audit kept outside git is the reference to compare a real run against.
 
 ## 1.0.0
@@ -131,3 +139,8 @@ Model checks and answer validation, the `SKILL.md` skill, install scripts, full 
 - Checks that read GitHub or vulnerability data can change between two runs on the same commit.
 - Only .NET and `kit-docs` repositories are covered.
 - Presence checks do not judge the quality of what they find.
+- DOC-2 checks only the targets of README links and images. A broken path written as code, or inside a command, is not detected.
+- COD-3 finds commented-out code with a heuristic. It can report prose that looks like code and miss code that does not. Dead files are not detected.
+- SEC-1 does not read changes that exist only in the resolution of a merge commit.
+- SEC-1 depends on the default rules of `gitleaks`, which also skip some paths such as lock files.
+- GitHub checks read the hosted repository, which can be ahead of the audited commit.
