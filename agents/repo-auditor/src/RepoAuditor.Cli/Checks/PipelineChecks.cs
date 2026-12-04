@@ -66,7 +66,9 @@ public sealed class PipelineContentCheck(IReadOnlyList<string> declaredScripts, 
 
         return CheckOutcome.Fail(new Evidence(
             ".github/workflows",
-            repositoryType == "kit-docs" ? "no pull request workflow validates links or format" : "no pull request workflow both builds and tests"));
+            repositoryType == "kit-docs"
+                ? "no pull request workflow validates links or format; a script of the repository counts only if the auditor configuration declares it under validationScripts"
+                : "no pull request workflow both builds and tests"));
     }
 
     private static Evidence? Find(IEnumerable<WorkflowStep> steps, IReadOnlyList<string> signals) =>

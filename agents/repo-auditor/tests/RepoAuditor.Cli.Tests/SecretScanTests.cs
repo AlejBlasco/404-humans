@@ -46,6 +46,22 @@ public class SecretScanTests
     }
 
     [Fact]
+    public void A_reported_secret_comes_with_how_to_handle_it()
+    {
+        using var repository = new FixtureRepository();
+        repository.Write("settings.txt", Line());
+        repository.Commit();
+
+        var (_, context) = Scan(repository);
+
+        var help = Assert.Single(context.Observations, o => o.Contains("secretScan.exclusions"));
+        Assert.Contains("owner/name", help);
+        Assert.Contains("rotate", help);
+        // Longer text would be cut in the report.
+        Assert.True(help.Length <= 300, $"{help.Length} characters");
+    }
+
+    [Fact]
     public void SEC1_reports_a_secret_that_the_repository_tries_to_hide()
     {
         using var repository = new FixtureRepository();
@@ -101,6 +117,7 @@ public class SecretScanTests
 
         Assert.Equal(CheckResult.Pass, outcome.Result);
         Assert.Equal(fingerprint, Assert.Single(context.AppliedExclusions).Fingerprint);
+        Assert.DoesNotContain(context.Observations, o => o.Contains("secretScan.exclusions"));
     }
 
     [Theory]

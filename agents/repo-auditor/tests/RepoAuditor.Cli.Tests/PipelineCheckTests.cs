@@ -77,4 +77,15 @@ public class PipelineCheckTests
 
     [Fact]
     public void CI4_fails_without_it() => Assert.Equal(CheckResult.Fail, Fixtures.Run("CI-4", (File, BuildAndTest)).Result);
+
+    [Theory]
+    [InlineData("kit-docs", true)]
+    [InlineData("app", false)]
+    public void CI3_names_the_declaration_only_where_it_applies(string type, bool mentioned)
+    {
+        var outcome = Fixtures.RunAs(type, "CI-3", (File, "on: pull_request\njobs:\n  a:\n    steps:\n      - run: echo ok\n"));
+
+        Assert.Equal(CheckResult.Fail, outcome.Result);
+        Assert.Equal(mentioned, Assert.Single(outcome.Evidence).Detail.Contains("validationScripts"));
+    }
 }

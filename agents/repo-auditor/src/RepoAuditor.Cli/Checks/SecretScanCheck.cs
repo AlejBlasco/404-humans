@@ -49,6 +49,12 @@ public sealed class SecretScanCheck(AuditContext context) : ICheck
             context.Observations.Add($"{unused} configured exclusions matched no finding.");
         }
 
+        if (remaining.Count > 0)
+        {
+            context.Observations.Add(
+                $"SEC-1: rotate any real secret. Only after verifying a false positive, add it to secretScan.exclusions in the auditor configuration with repository {identity ?? "owner/name"}, its fingerprint and the reason.");
+        }
+
         return remaining.Count > 0
             ? CheckOutcome.Fail(remaining
                 .Select(f => new Evidence($"{f.File}:{f.Line}", $"rule {f.Rule}, fingerprint {f.Fingerprint}"))
