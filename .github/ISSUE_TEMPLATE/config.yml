@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Estimation guide
+    url: https://github.com/AlejBlasco/tech-lead-playbook/blob/master/docs/estimation/guide.md
+    about: How to estimate with ranges, assumptions and confidence, before opening a feature request.
+  - name: Technical debt guide
+    url: https://github.com/AlejBlasco/tech-lead-playbook/blob/master/docs/technical-debt.md
+    about: What counts as debt and how it is registered and prioritised, before opening a debt issue.
+  - name: Definition of done
+    url: https://github.com/AlejBlasco/tech-lead-playbook/blob/master/docs/definition-of-done.md
+    about: The default checklist and the risk levels used in pull requests.

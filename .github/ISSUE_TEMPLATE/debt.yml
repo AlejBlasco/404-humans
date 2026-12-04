@@ -1,0 +1,61 @@
+name: Technical debt
+description: Register a shortcut or a problem that makes future changes slower or riskier
+title: "[Debt]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this for debt, not for bugs or missing features. The fields match the register in the [technical debt guide](https://github.com/AlejBlasco/tech-lead-playbook/blob/master/docs/technical-debt.md), which also explains how items are prioritised. Do not paste personal data or secrets.
+  - type: textarea
+    id: what
+    attributes:
+      label: What and where
+      description: "Why this field exists: a precise location lets someone else find it and estimate it. Name the module or file, and say whether it was taken on purpose (with an expiry date) or found later."
+    validations:
+      required: true
+  - type: textarea
+    id: hurts
+    attributes:
+      label: Who it hurts
+      description: "Why this field exists: debt only matters to someone. Name the roles (developers, QA, support, guests, restaurants) and how it hurts them."
+    validations:
+      required: true
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often the area changes
+      description: "Why this field exists: debt in an area that changes every week charges interest every week. In an area nobody touches, it charges almost nothing."
+      options:
+        - Weekly or more
+        - Monthly
+        - A few times a year
+        - Almost never
+    validations:
+      required: true
+  - type: input
+    id: cost
+    attributes:
+      label: Cost to fix, as a range
+      description: "Why this field exists: the price of paying it. A range is honest about the uncertainty. Use person-days."
+      placeholder: "e.g. 3 to 5 person-days"
+    validations:
+      required: true
+  - type: textarea
+    id: risk
+    attributes:
+      label: Risk if ignored
+      description: "Why this field exists: it separates annoying from dangerous. Say what could happen, how likely it is and how bad it would be. Add a date if there is one (a provider sunset, a contract)."
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Proposed priority
+      description: "Why this field exists: a recommendation the team can argue with. Now = high risk or a near date. Soon = high pain in an area that changes often. Later = real but not urgent. Won't fix = record it so nobody rediscovers it."
+      options:
+        - Now
+        - Soon
+        - Later
+        - Won't fix (record only)
+    validations:
+      required: true

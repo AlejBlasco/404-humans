@@ -1,0 +1,53 @@
+name: Bug report
+description: Something does not work as expected
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not paste personal data or secrets.** Remove names, email addresses, phone numbers, card or payment details, tokens, passwords and connection strings from logs, screenshots and examples before you submit. If a secret was exposed, rotate it.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: "Why this field exists: a bug that cannot be reproduced cannot be fixed. Number the steps and start from a known state."
+      placeholder: |
+        1. Create a booking with a deposit
+        2. Cancel it from the staff view
+        3. Open the booking again
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+      description: "Why this field exists: it shows what you believed was correct. The gap between this and the next field is the bug."
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: "Why this field exists: what really happened, including error messages. Paste only the relevant lines of a log, with personal data and secrets removed."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Environment and version
+      description: "Why this field exists: bugs depend on the version, the environment and the device. Give the release or commit, and where you saw it (production, staging, local, browser or device)."
+      placeholder: "e.g. 1.4.2, production, mobile Safari"
+    validations:
+      required: true
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Impact
+      description: "Why this field exists: it decides how soon this is looked at. If money, personal data or a guest's booking is affected, pick one of the two highest."
+      options:
+        - Critical - money, personal data or availability is affected, no workaround
+        - High - a main flow is broken or the workaround is painful
+        - Medium - a flow is degraded and a workaround exists
+        - Low - cosmetic or rare
+    validations:
+      required: true

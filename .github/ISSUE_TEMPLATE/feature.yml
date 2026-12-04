@@ -1,0 +1,61 @@
+name: Feature
+description: Propose a feature or a change in behaviour
+title: "[Feature]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fill in what you know. An estimate is a range with assumptions, not a promise: see the [estimation guide](https://github.com/AlejBlasco/tech-lead-playbook/blob/master/docs/estimation/guide.md).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: "Why this field exists: a solution without a problem cannot be prioritised or challenged. Say who has the problem and what it costs them today."
+      placeholder: "Restaurant staff cannot see whether a cancelled booking's deposit was returned, so they answer the same guest question by phone."
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired outcome
+      description: "Why this field exists: it describes what should be different when this is done, without fixing the implementation. It lets the team propose a cheaper way."
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: "Why this field exists: observable checks that tell everyone when the work is done. Prefer a short list of things you can demo or test."
+      placeholder: |
+        - [ ] A cancelled booking inside the free-cancellation window shows "Deposit refunded" in the staff view
+        - [ ] A failed refund shows "Refund failed" and raises an alert
+    validations:
+      required: true
+  - type: input
+    id: estimate
+    attributes:
+      label: Estimate as a range
+      description: "Why this field exists: a range shows how uncertain the work is, and a single number is read as a promise. Leave it empty if nobody has estimated yet."
+      placeholder: "e.g. 15 to 25 person-days, likely 20"
+  - type: textarea
+    id: assumptions
+    attributes:
+      label: Assumptions
+      description: "Why this field exists: every estimate and every design rests on things we believe but have not checked. Listing them shows what to verify first and what changes if one is wrong."
+  - type: textarea
+    id: risks
+    attributes:
+      label: Risks and dependencies
+      description: "Why this field exists: what could move the date or the scope, and who controls it. Dependencies on other people, providers or teams come before dates."
+  - type: dropdown
+    id: adr
+    attributes:
+      label: Needs an ADR?
+      description: "Why this field exists: a decision that is expensive to reverse should be written down before the code. See the [ADR guide](https://github.com/AlejBlasco/tech-lead-playbook/blob/master/docs/adr/README.md) for when to write one."
+      options:
+        - "No"
+        - "Yes"
+        - "Not sure"
+      default: 0
+    validations:
+      required: true
