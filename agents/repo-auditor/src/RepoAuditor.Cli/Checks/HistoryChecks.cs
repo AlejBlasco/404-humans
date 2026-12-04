@@ -12,7 +12,15 @@ public sealed class AuthorAddressCheck(AuditContext context) : ICheck
     public CheckOutcome Run(RepositorySnapshot repository, CheckDefinition definition, string repositoryType)
     {
         context.RequireFullHistory();
-        var allowed = definition.List("allowedAddresses").Concat(context.Configuration.AllowedEmails).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var configured = context.Configuration.AllowedEmails.Where(e => !string.IsNullOrWhiteSpace(e)).ToList();
+        if (configured.Count == 0)
+        {
+            // Without the list, the owner's own address cannot be told apart from one that leaked.
+            return CheckOutcome.NotVerified(
+                "No allowed addresses are configured. List them under allowedEmails in a configuration file outside the audited repository, and pass it with --config.");
+        }
+
+        var allowed = definition.List("allowedAddresses").Concat(configured).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var suffixes = definition.List("allowedSuffixes");
         var bots = definition.List("botMarkers");
 

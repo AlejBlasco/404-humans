@@ -99,8 +99,8 @@ public class ResultsTests(AuditedFixture audit) : IClassFixture<AuditedFixture>
         Assert.Equal("pass", Result(root, "ARQ-1"));
         Assert.Equal("fail", Result(root, "DEC-1"));
         Assert.Equal("fail", Result(root, "DOC-2"));
-        // The fixture author is not an allowed address and no configuration was passed.
-        Assert.Equal("fail", Result(root, "SEC-2"));
+        // No configuration was passed, so there are no allowed addresses to compare with.
+        Assert.Equal("not_verified", Result(root, "SEC-2"));
         Assert.Equal("pass", Result(root, "GIT-1"));
         Assert.Equal("not_verified", Result(root, "ARQ-3"));
         Assert.Equal("not_verified", Result(root, "COD-1"));

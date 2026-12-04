@@ -34,6 +34,22 @@ public class HistoryCheckTests
         Assert.Equal(CheckResult.Pass, outcome.Result);
     }
 
+    [Theory]
+    [InlineData("owner@example.com")]
+    [InlineData("1+someone@users.noreply.github.com")]
+    public void SEC2_is_not_verified_without_allowed_addresses_and_says_how_to_configure_them(string email)
+    {
+        using var repository = new FixtureRepository();
+        repository.Commit(email: email);
+
+        var (outcome, _) = Run(repository, "SEC-2");
+
+        Assert.Equal(CheckResult.NotVerified, outcome.Result);
+        Assert.Contains("allowedEmails", outcome.Reason);
+        Assert.Contains("--config", outcome.Reason);
+        Assert.Empty(outcome.Evidence);
+    }
+
     [Fact]
     public void SEC2_fails_on_another_branch_and_masks_the_address()
     {

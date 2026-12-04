@@ -86,6 +86,8 @@ validationScripts:
     command: scripts/validate_docs.py
 ```
 
+SEC-2 needs `allowedEmails`: the addresses that authors and committers may use. GitHub `noreply` addresses and bots are always allowed. Without the list, whether there is no `--config` or the file has no address, SEC-2 is `not verified`.
+
 Exclude a secret scan result only after verifying that it is a false positive ([ADR 0006](../../docs/adr/0006-auditor-configuration.md)). A validation script counts for CI-3 in `kit-docs` repositories ([ADR 0007](../../docs/adr/0007-declared-validation-scripts.md)).
 
 ## Limitations

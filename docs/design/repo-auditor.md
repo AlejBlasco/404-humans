@@ -59,7 +59,7 @@ Nothing is created on GitHub.
 | DEC-1 | Decision file or heading (closed list below) | |
 | DEC-3 | Limitations or debt file or heading (closed list below) | |
 | SEC-1 | `gitleaks` over all refs, then the auditor exclusions are applied | `gitleaks` |
-| SEC-2 | Authors and committers of all refs are allowed emails, GitHub `noreply` addresses or bots. Other addresses are masked in the output | |
+| SEC-2 | Authors and committers of all refs are allowed emails, GitHub `noreply` addresses or bots. Other addresses are masked in the output. Without allowed emails in the auditor configuration, `not verified` | Auditor configuration |
 | SEC-3 | `dotnet list package --vulnerable --include-transitive`, plus `npm audit` when there is a lock file. High or critical gives `fail` | Execution, network |
 | CI-1 | A workflow runs on `pull_request` | |
 | CI-2 | Latest completed run of each workflow triggered by `push` on the default branch is green. No run gives `not verified` | GitHub |
@@ -97,7 +97,7 @@ These details narrow the rules above. File name lists, signals and thresholds li
 |---|---|
 | ARQ-2 | Only `ProjectReference` entries of project files are followed |
 | SEC-1 | The scan reads a bare mirror with the auditor's own configuration and ignore file, and ignores inline allow comments. A scan that reads no commit is `not verified` |
-| SEC-2 | Bots are recognised by `[bot]@` in the address |
+| SEC-2 | Bots are recognised by `[bot]@` in the address. With no `allowedEmails`, the check is `not verified` even if every address is a `noreply` address or a bot, and the reason says how to configure them |
 | SEC-3, COD-1, TST-1 | Solutions at the repository root are built; without them, any solution, or else every project. A missing SDK or workload, or an unreachable package feed, gives `not verified` |
 | TST-1, TST-4 | A test that fails because a service of the closed list is missing gives `not verified`. Test names are reported without their arguments |
 | CI-2 | `success`, `skipped` and `neutral` are green. Workflows that were deleted or have no completed push run are not counted |
