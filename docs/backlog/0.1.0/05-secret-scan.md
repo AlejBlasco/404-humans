@@ -10,10 +10,10 @@ SEC-1 scans all refs and applies only the exclusions of the auditor configuratio
 
 ## Acceptance criteria
 
-- [ ] A seeded fake secret is reported even when the repository excludes it with an ignore file, a configuration file or an inline comment
-- [ ] An exclusion without a reason is rejected
-- [ ] Applied exclusions are listed under observations
-- [ ] No output contains the secret value
+- [x] A seeded fake secret is reported even when the repository excludes it with an ignore file, a configuration file or an inline comment
+- [x] An exclusion without a reason is rejected
+- [x] Applied exclusions are listed under observations
+- [x] No output contains the secret value
 
 ## Estimate as a range
 

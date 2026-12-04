@@ -10,9 +10,9 @@ Pull requests build and test the tool, and the README explains how to use it.
 
 ## Acceptance criteria
 
-- [ ] A workflow with read-only permissions and pinned actions builds, tests and checks links
-- [ ] The README has problem, solution, stack, architecture, usage and limitations in English
-- [ ] The package can be packed and installed from a local folder
+- [x] A workflow with read-only permissions and pinned actions builds, tests and checks links
+- [x] The README has problem, solution, stack, architecture, usage and limitations in English
+- [x] The package can be packed and installed from a local folder
 
 ## Estimate as a range
 

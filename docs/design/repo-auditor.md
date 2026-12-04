@@ -125,7 +125,7 @@ agents/repo-auditor/
 
 - Each script check has at least one fixture that passes and one with a seeded fault.
 - SEC-1 fixtures cover exclusions stored in the audited repository (`.gitleaksignore`, `.gitleaks.toml`, inline comment): the secret must still be reported. Seeded secrets are fake.
-- GitHub answers are fixtures written after the shape of real ones.
+- GitHub answers are tested with recorded fixtures, trimmed, and with written variations of them.
 - Secret scan and execution tests run the real tools.
 - A manual audit kept outside git is the reference to compare a real run against.
 

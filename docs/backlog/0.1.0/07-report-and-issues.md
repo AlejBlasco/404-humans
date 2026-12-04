@@ -10,10 +10,10 @@ A run writes `report.md` and drafts of one milestone and up to 8 issues.
 
 ## Acceptance criteria
 
-- [ ] The report has summary, score per criterion, findings, not verified, observations and consumption
-- [ ] The report is marked partial with `--no-llm` and incomplete when SEC-1 is not verified
-- [ ] Issue drafts follow the playbook forms, P0 first, and P2 is only listed
-- [ ] Nothing is created on GitHub
+- [x] The report has summary, score per criterion, findings, not verified, observations and consumption
+- [x] The report is marked partial with `--no-llm` and incomplete when SEC-1 is not verified
+- [x] Issue drafts follow the playbook forms, P0 first, and P2 is only listed
+- [x] Nothing is created on GitHub
 
 ## Estimate as a range
 

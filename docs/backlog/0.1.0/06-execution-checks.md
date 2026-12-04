@@ -10,10 +10,10 @@ COD-1, COD-2, TST-1, TST-4, SEC-3 and the build part of DOC-2 run only when the 
 
 ## Acceptance criteria
 
-- [ ] Without `--allow-code-execution` these checks are `not verified` and nothing is built
-- [ ] TST-4 compares three runs test by test
-- [ ] Tests that need an unavailable service give `not verified`
-- [ ] Fixtures seed a warning, a format change, a failing test, an unstable test and a vulnerable package
+- [x] Without `--allow-code-execution` these checks are `not verified` and nothing is built
+- [x] TST-4 compares three runs test by test
+- [x] Tests that need an unavailable service give `not verified`
+- [x] Fixtures seed a warning, a format change, a failing test, an unstable test and a vulnerable package
 
 ## Estimate as a range
 
