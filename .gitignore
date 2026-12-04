@@ -483,3 +483,7 @@ $RECYCLE.BIN/
 
 # Local working notes (never committed)
 claude/
+
+
+# Default output folder of repo-auditor
+repo-auditor-output/
