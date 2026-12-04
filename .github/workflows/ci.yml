@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  repo-auditor:
+    name: Build, test and pack repo-auditor
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: agents/repo-auditor
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: agents/repo-auditor/global.json
+      - run: dotnet format RepoAuditor.slnx --verify-no-changes
+      - run: dotnet build RepoAuditor.slnx --configuration Release
+      # The secret scan tests run gitleaks in a container, from the image pinned in checklist.yaml.
+      - run: dotnet test RepoAuditor.slnx --configuration Release --no-build
+      - name: Pack and install from a local folder
+        run: |
+          dotnet pack src/RepoAuditor.Cli --configuration Release --output "$RUNNER_TEMP/packages"
+          dotnet tool install repo-auditor --version 0.1.0 --tool-path "$RUNNER_TEMP/tool" --add-source "$RUNNER_TEMP/packages"
+          "$RUNNER_TEMP/tool/repo-auditor" --help
+
+  links:
+    name: Check links between files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: --offline --no-progress --exclude-path docs/adr/template.md --exclude-path .github './**/*.md'
+          fail: true
