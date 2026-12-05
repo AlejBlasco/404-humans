@@ -1,8 +1,8 @@
 # repo-auditor: design
 
-Status: accepted. Scope of this design: releases 0.1.x, a deterministic CLI that runs without a model, for .NET repositories and `kit-docs` repositories. Parts that arrive in 1.0.0 are marked.
+Status: accepted. Scope of this design: releases 0.1.x, a deterministic CLI that runs without a model, for .NET repositories and `kit-docs` repositories. Parts that arrive later are marked.
 
-Decisions: [ADR 0001](../adr/0001-checklist-interpretation-rules.md) (interpretation rules), [ADR 0002](../adr/0002-cli-stack-and-architecture.md) (stack), [ADR 0003](../adr/0003-model-interface.md) (model interface), [ADR 0004](../adr/0004-distribution.md) (distribution), [ADR 0005](../adr/0005-telemetry-and-token-measurement.md) (telemetry), [ADR 0006](../adr/0006-auditor-configuration.md) (auditor configuration), [ADR 0007](../adr/0007-declared-validation-scripts.md) (declared validation scripts).
+Decisions: [ADR 0001](../adr/0001-checklist-interpretation-rules.md) (interpretation rules), [ADR 0002](../adr/0002-cli-stack-and-architecture.md) (stack), [ADR 0003](../adr/0003-model-interface.md) (model interface), [ADR 0004](../adr/0004-distribution.md) (distribution), [ADR 0005](../adr/0005-telemetry-and-token-measurement.md) (telemetry), [ADR 0006](../adr/0006-auditor-configuration.md) (auditor configuration), [ADR 0007](../adr/0007-declared-validation-scripts.md) (declared validation scripts), [ADR 0008](../adr/0008-publish-before-1.0.0.md) (publication before 1.0.0).
 
 ## Command
 
@@ -133,13 +133,15 @@ agents/repo-auditor/
 - Secret scan and execution tests run the real tools.
 - A manual audit kept outside git is the reference to compare a real run against.
 
-## 1.0.0
+## Later releases
 
-Model checks and answer validation, the `SKILL.md` skill, install scripts, full evals, telemetry and token measurement, the self-audit and publication of the repository.
+- [0.2.0](../milestones/0.2.0.md): publication of the repository.
+- [1.0.0](../milestones/1.0.0.md): model checks and answer validation, the `SKILL.md` skill, install scripts, evals with their token counts and the self-audit.
+- Without a milestone: isolated execution and telemetry.
 
 ## Known limitations
 
-- With `--allow-code-execution`, building and testing runs the audited code without isolation. The flag is off by default and is only for the maintainer's own repositories. Isolation is planned for 1.0.0.
+- With `--allow-code-execution`, building and testing runs the audited code without isolation. The flag is off by default and is only for the maintainer's own repositories. Isolation is not planned in a milestone yet.
 - Checks that read GitHub or vulnerability data can change between two runs on the same commit.
 - Only .NET and `kit-docs` repositories are covered.
 - Presence checks do not judge the quality of what they find.
