@@ -4,7 +4,7 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>repo-auditor</AssemblyName>
     <RootNamespace>RepoAuditor.Cli</RootNamespace>
-    <Version>0.1.1</Version>
+    <Version>0.1.2</Version>
     <PackAsTool>true</PackAsTool>
     <PackageId>repo-auditor</PackageId>
     <ToolCommandName>repo-auditor</ToolCommandName>

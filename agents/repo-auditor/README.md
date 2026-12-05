@@ -6,7 +6,7 @@ Reviewing a repository by hand takes hours, and two reviews of the same commit r
 
 ## Solution
 
-A command line tool that audits a repository against a fixed [checklist](checklist.yaml) of 36 checks. Release 0.1.1 runs without a model: scripts decide 19 checks and part of 5 more, and the other 12 are reported as `not verified`. The score is therefore **partial**, and the report and the output show next to it the maximum reachable in the mode of the run.
+A command line tool that audits a repository against a fixed [checklist](checklist.yaml) of 36 checks. Release 0.1.2 runs without a model: scripts decide 19 checks and part of 5 more, and the other 12 are reported as `not verified`. The score is therefore **partial**, and the report and the output show next to it the maximum reachable in the mode of the run.
 
 Each run writes:
 
@@ -49,7 +49,7 @@ Pack and install from a local folder, from `agents/repo-auditor`:
 
 ```bash
 dotnet pack src/RepoAuditor.Cli --configuration Release --output packages
-dotnet tool install --global repo-auditor --version 0.1.1 --add-source packages
+dotnet tool install --global repo-auditor --version 0.1.2 --add-source packages
 ```
 
 Audit a repository:
@@ -84,8 +84,6 @@ On an interactive terminal, the error stream shows what the audit is doing: the 
 Nothing is shown with `--quiet`, when the output or the error stream is redirected, or when one of `CI`, `AI_AGENT`, `CLAUDECODE`, `CODEX_SANDBOX`, `CURSOR_AGENT` or `GEMINI_CLI` is set. An agent that runs commands in a terminal and sets none of them should pass `--quiet`. Progress never changes the standard output, the files or the score.
 
 Every external process has 30 minutes. A check whose process takes longer is `not verified` and the reason names the tool; a build or test run that ran out of time is not started again. If cloning takes longer, the audit stops with an error.
-
-Progress, `--quiet` and the reachable maximum are newer than release 0.1.1: install from a checkout of the default branch to get them.
 
 ## Auditor configuration
 
