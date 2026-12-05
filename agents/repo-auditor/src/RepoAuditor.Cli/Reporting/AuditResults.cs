@@ -1,6 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using RepoAuditor.Cli.Checklist;
 using RepoAuditor.Cli.Checks;
 using RepoAuditor.Cli.Scoring;
 
@@ -54,6 +55,9 @@ public sealed record AuditResults(
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower) },
     };
+
+    public int ReachableScore(ChecklistDefinition checklist) =>
+        Scorer.Reachable(checklist, Checks.ToDictionary(c => c.Id, c => c.Result), AllowCodeExecution);
 
     public string ToJson() => JsonSerializer.Serialize(this, Options) + "\n";
 }

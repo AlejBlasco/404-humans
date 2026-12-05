@@ -21,7 +21,9 @@ public static class ReportWriter
         Line($"- Repository: {Markup.Code(results.Repository)}");
         Line($"- Branch and commit: {Markup.Code(results.Branch)} at {Markup.Code(results.Commit)}");
         Line($"- Type: {results.Type}");
-        Line($"- **Score: {results.Score.Total}/100, partial:** no model was used, so model checks count as not passed.");
+        var mode = results.AllowCodeExecution ? "no model, with code execution" : "no model, no code execution";
+        Line($"- **Score: {results.Score.Total}/100, partial:** no model was used, so model checks count as not passed. "
+            + $"The maximum reachable in this mode ({mode}) is {results.ReachableScore(checklist)}/100.");
         if (results.Incomplete)
         {
             Line($"- **Incomplete:** {checklist.SecretScanCheck} (secret scan) could not be verified.");

@@ -69,6 +69,9 @@ public sealed class CheckDefinition
 
     public string Priority { get; set; } = "";
 
+    /// <summary>The check cannot pass without building or running the audited code.</summary>
+    public bool NeedsExecution { get; set; }
+
     public string PassesWhen { get; set; } = "";
 
     public Dictionary<string, List<string>> Lists { get; set; } = [];

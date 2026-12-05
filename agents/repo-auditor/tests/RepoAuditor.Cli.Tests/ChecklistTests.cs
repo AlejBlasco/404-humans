@@ -44,6 +44,11 @@ public class ChecklistTests
     }
 
     [Fact]
+    public void Checks_marked_as_needing_execution_are_the_ones_that_run_the_code() => Assert.Equal(
+        CheckRegistry.ScriptChecks(Fixtures.Context(new RepositorySnapshot(".", []))).OfType<ExecutionCheck>().Select(c => c.Id).Order(),
+        Checklist.Checks.Where(c => c.NeedsExecution).Select(c => c.Id).Order());
+
+    [Fact]
     public void Rejects_a_checklist_with_wrong_weights() => Assert.Throws<ChecklistException>(() => ChecklistLoader.Parse(
         """
         version: 1

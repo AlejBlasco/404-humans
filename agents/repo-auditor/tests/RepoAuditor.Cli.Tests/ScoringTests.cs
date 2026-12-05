@@ -72,6 +72,22 @@ public class ScoringTests
         Assert.False(card.CappedBySecretScan);
     }
 
+    [Theory]
+    [InlineData("app", false, 35)]
+    [InlineData("app", true, 52)]
+    [InlineData("desktop", false, 35)]
+    [InlineData("library-cli", false, 36)]
+    [InlineData("kit-docs", false, 82)]
+    [InlineData("kit-docs", true, 82)]
+    public void The_reachable_maximum_depends_on_the_type_and_the_mode(string type, bool allowCodeExecution, int expected)
+    {
+        var excluded = Fixtures.Checklist.RepositoryTypes.Single(t => t.Id == type).NotApplicable;
+        var results = Fixtures.Checklist.Checks.ToDictionary(
+            c => c.Id, c => excluded.Contains(c.Id) ? CheckResult.NotApplicable : CheckResult.Fail);
+
+        Assert.Equal(expected, Scorer.Reachable(Fixtures.Checklist, results, allowCodeExecution));
+    }
+
     private static ScoreCard Score(string type, Func<string, CheckResult> result)
     {
         var excluded = Fixtures.Checklist.RepositoryTypes.Single(t => t.Id == type).NotApplicable;

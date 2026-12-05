@@ -79,4 +79,13 @@ public class DocumentCheckTests
             "DOC-2",
             ("README.md", "[a](./docs/setup.md) [b](docs/) [c](#top) [d](https://example.com) [e](../../issues) [f](mailto:a@example.com)"),
             ("docs/setup.md", "x")).Result);
+
+    [Fact]
+    public void DOC2_says_that_kit_docs_are_not_built()
+    {
+        var outcome = Fixtures.RunAs("kit-docs", "DOC-2", ("README.md", "# Kit\n"));
+
+        Assert.Equal(CheckResult.NotVerified, outcome.Result);
+        Assert.Equal("Cited paths exist. kit-docs repositories are not restored or built. The rest needs a model.", outcome.Reason);
+    }
 }

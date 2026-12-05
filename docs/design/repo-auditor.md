@@ -44,6 +44,7 @@ Nothing is created on GitHub.
 - `not verified` counts as not passed and creates no issue.
 - If SEC-1 fails, the total is capped at 59. If SEC-1 is not verified, the report is marked incomplete.
 - With `--no-llm`, model checks are `not verified` and the report says the score is partial.
+- The report and the output show the maximum reachable in the mode of the run: the score if every applicable `S` check passed, leaving out those that execute code without `--allow-code-execution`. `M` and `S/M` checks cannot pass without a model. Missing tools or configuration do not lower it. The score and `results.json` do not change.
 
 ## Script checks
 
@@ -106,9 +107,9 @@ These details narrow the rules above. File name lists, signals and thresholds li
 | CI-2 | `success`, `skipped` and `neutral` are green. Workflows that were deleted or have no completed push run are not counted |
 | GIT-3 | A `#number`, or the address of an issue or pull request, counts as a reference |
 | GitHub checks | The repository name comes from the audited address, or from the `origin` of a local repository |
-| COD-3 | C# and Razor: consecutive `//` lines that look like statements; documentation comments are ignored. Workflows: a comment block with at least two lines that are workflow keys |
+| COD-3 | C# and Razor: consecutive `//` lines that look like statements; documentation comments are ignored. Markers inside a string literal that opens and closes on the same line are ignored. Workflows: a comment block with at least two lines that are workflow keys |
 | CI-3 | Only `run` and `uses` values of pull request workflows count. A test command counts as a build unless it uses `--no-build`. Without a signal, a called workflow gives `not verified`. A custom validation script counts only when the auditor configuration declares it |
-| DOC-2 | Cited paths are the targets of README links and images. Paths written only as code are not checked. Matching is case-sensitive |
+| DOC-2 | Cited paths are the targets of README links and images. Paths written only as code are not checked. Matching is case-sensitive. `kit-docs` repositories, and repositories without a .NET solution or project, are not restored or built |
 | DOC-4 | The demo link words must be whole words |
 
 ## Code layout
@@ -143,7 +144,7 @@ Model checks and answer validation, the `SKILL.md` skill, install scripts, full 
 - Only .NET and `kit-docs` repositories are covered.
 - Presence checks do not judge the quality of what they find.
 - DOC-2 checks only the targets of README links and images. A broken path written as code, or inside a command, is not detected.
-- COD-3 finds commented-out code with a heuristic. It can report prose that looks like code and miss code that does not. Dead files are not detected.
+- COD-3 finds commented-out code with a heuristic. It can report prose that looks like code and miss code that does not. A marker inside a string that spans several lines is still reported. Dead files are not detected.
 - SEC-1 does not read changes that exist only in the resolution of a merge commit.
 - SEC-1 depends on the default rules of `gitleaks`, which also skip some paths such as lock files.
 - GitHub checks read the hosted repository, which can be ahead of the audited commit.

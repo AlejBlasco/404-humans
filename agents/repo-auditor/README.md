@@ -6,7 +6,7 @@ Reviewing a repository by hand takes hours, and two reviews of the same commit r
 
 ## Solution
 
-A command line tool that audits a repository against a fixed [checklist](checklist.yaml) of 36 checks. Release 0.1.1 runs without a model: scripts decide 19 checks and part of 5 more, and the other 12 are reported as `not verified`. The score is therefore **partial**.
+A command line tool that audits a repository against a fixed [checklist](checklist.yaml) of 36 checks. Release 0.1.1 runs without a model: scripts decide 19 checks and part of 5 more, and the other 12 are reported as `not verified`. The score is therefore **partial**, and the report and the output show next to it the maximum reachable in the mode of the run.
 
 Each run writes:
 
@@ -85,7 +85,7 @@ Nothing is shown with `--quiet`, when the output or the error stream is redirect
 
 Every external process has 30 minutes. A check whose process takes longer is `not verified` and the reason names the tool; a build or test run that ran out of time is not started again. If cloning takes longer, the audit stops with an error.
 
-Progress and `--quiet` are newer than release 0.1.1: install from a checkout of the default branch to get them.
+Progress, `--quiet` and the reachable maximum are newer than release 0.1.1: install from a checkout of the default branch to get them.
 
 ## Auditor configuration
 

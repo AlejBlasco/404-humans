@@ -39,3 +39,17 @@ repo-auditor audit https://github.com/owner/name --type app --no-llm
 ```
 
 Options, configuration, what happens when a tool is missing and limitations are in the [agent README](agents/repo-auditor/README.md).
+
+## Architecture
+
+Each agent lives in its own folder under `agents/`, with its code, tests and README. Designs, decision records and milestones are under `docs/`.
+
+In repo-auditor, the checklist is data and a single part of the code starts processes or reaches the network. See its [architecture](agents/repo-auditor/README.md#architecture) and [design](docs/design/repo-auditor.md).
+
+## Decisions
+
+Decisions are recorded as [ADRs](docs/adr/). To understand repo-auditor, start with its [stack and architecture](docs/adr/0002-cli-stack-and-architecture.md) and the [rules to interpret the checklist](docs/adr/0001-checklist-interpretation-rules.md).
+
+## Limitations
+
+repo-auditor gives a partial score without a model, covers only .NET and documentation repositories, and runs the audited code without isolation when code execution is allowed. The full list is in its [known limitations](docs/design/repo-auditor.md#known-limitations).

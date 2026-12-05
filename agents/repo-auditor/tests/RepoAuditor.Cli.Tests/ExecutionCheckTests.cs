@@ -101,6 +101,15 @@ public class ExecutionCheckTests
     }
 
     [Fact]
+    public void DOC2_says_when_there_is_nothing_to_build()
+    {
+        var outcome = Audit(["DOC-2"], ("README.md", "# Sample\n"))["DOC-2"];
+
+        Expect(CheckResult.NotVerified, outcome);
+        Assert.Equal("Cited paths exist. No .NET solution or project was found to restore or build. The rest needs a model.", outcome.Reason);
+    }
+
+    [Fact]
     public void Code_that_does_not_build_fails()
     {
         var outcomes = Audit(

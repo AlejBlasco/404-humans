@@ -47,6 +47,25 @@ public class CodeCheckTests
         Assert.Equal(CheckResult.NotVerified, Fixtures.Run("COD-3", (file, content)).Result);
 
     [Theory]
+    [InlineData("tests/A.cs", "[InlineData(\"src/A.cs\", \"// TODO: handle errors\\n\")]\n")]
+    [InlineData("tests/A.cs", "[InlineData(\"README.md\", \"<!-- TODO -->\\n\")]\n")]
+    [InlineData("tests/A.cs", "var a = \"say \\\"hi\\\" // TODO\";\n")]
+    [InlineData("src/a.js", "const a = '// FIXME';\n")]
+    [InlineData("src/a.ts", "const a = `# HACK`;\n")]
+    public void COD3_ignores_markers_inside_string_literals(string file, string content) =>
+        Assert.Equal(CheckResult.NotVerified, Fixtures.Run("COD-3", (file, content)).Result);
+
+    [Theory]
+    [InlineData("src/A.cs", "var a = \"x\"; // TODO: handle errors\n")]
+    [InlineData("src/A.cs", "var a = '\"'; // TODO: handle errors\n")]
+    [InlineData("src/A.cs", "Run(); // don't forget // TODO the 'rest'\n")]
+    [InlineData("src/a.js", "const q = /\"/; // TODO: escape\n")]
+    [InlineData("scripts/run.sh", "echo it's done # TODO the user's part\n")]
+    [InlineData("src/A.cs", "var path = @\"C:\\\"; // TODO: configure\n")]
+    public void COD3_fails_on_a_marker_in_a_comment_next_to_quotes(string file, string content) =>
+        Assert.Equal(CheckResult.Fail, Fixtures.Run("COD-3", (file, content)).Result);
+
+    [Theory]
     [InlineData("DEP-1", "docker-compose.yml", "services: {}\n")]
     [InlineData("DEP-1", "src/Api/Dockerfile", "FROM scratch\n")]
     [InlineData("DEP-3", "src/A/A.csproj", "<Project><ItemGroup><PackageReference Include=\"Serilog.AspNetCore\" Version=\"1\" /></ItemGroup></Project>")]

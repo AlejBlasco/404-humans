@@ -232,20 +232,25 @@ public sealed class StartInstructionsCheck(AuditContext context) : ICheck
     public CheckOutcome Run(RepositorySnapshot repository, CheckDefinition definition, string repositoryType)
     {
         var paths = new ReadmePathsCheck().Run(repository, definition, repositoryType);
-        if (paths.Result == CheckResult.Fail || repositoryType == "kit-docs")
+        if (paths.Result == CheckResult.Fail)
         {
             return paths;
         }
 
+        if (repositoryType == "kit-docs")
+        {
+            return PathsExist("kit-docs repositories are not restored or built. The rest needs a model.");
+        }
+
         if (!context.CodeExecutionAllowed)
         {
-            return CheckOutcome.NotVerified("Cited paths exist. " + AuditContext.ExecutionNotAllowed);
+            return PathsExist(AuditContext.ExecutionNotAllowed);
         }
 
         var build = context.Build();
         if (!build.HasTargets)
         {
-            return paths;
+            return PathsExist("No .NET solution or project was found to restore or build. The rest needs a model.");
         }
 
         var report = build.Build();
@@ -253,4 +258,6 @@ public sealed class StartInstructionsCheck(AuditContext context) : ICheck
             ? CheckOutcome.NotVerified("Cited paths exist and the code builds. The rest needs a model.")
             : CheckOutcome.Fail(report.Errors.Take(20).Select(e => new Evidence(e.File ?? "build", $"restore or build error {e.Code}")).ToList());
     }
+
+    private static CheckOutcome PathsExist(string rest) => CheckOutcome.NotVerified($"{ReadmePathsCheck.PathsExist} {rest}");
 }

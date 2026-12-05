@@ -50,6 +50,13 @@ public class ResultsTests(AuditedFixture audit) : IClassFixture<AuditedFixture>
     public void The_audit_ran() => Assert.True(audit.Code is Application.Completed or Application.Incomplete, audit.Error);
 
     [Fact]
+    public void The_report_and_the_output_show_the_maximum_reachable_in_this_mode()
+    {
+        Assert.Contains("The maximum reachable in this mode (no model, no code execution) is 35/100.", audit.Read("report.md"));
+        Assert.Contains("(partial: no model; maximum in this mode: 35/100)", audit.Output);
+    }
+
+    [Fact]
     public void Results_match_the_schema_in_names_types_and_values() => Assert.Empty(Validate(audit.Read("results.json")));
 
     [Theory]

@@ -132,7 +132,7 @@ public sealed partial class LeftoverCodeCheck : ICheck
             {
                 findings.AddRange(lines
                     .Select((text, index) => (text, index))
-                    .Where(l => markers.IsMatch(l.text) && !IssueReferencePattern().IsMatch(l.text))
+                    .Where(l => markers.Matches(l.text).Any(m => !IsInsideString(l.text, m.Index)) && !IssueReferencePattern().IsMatch(l.text))
                     .Select(l => new Evidence($"{file}:{l.index + 1}", "marker without an issue reference")));
             }
 
@@ -149,6 +149,52 @@ public sealed partial class LeftoverCodeCheck : ICheck
         return findings.Count > 0
             ? CheckOutcome.Fail(findings)
             : CheckOutcome.NotVerified("No commented-out blocks or unlinked markers found. Dead files need a model.");
+    }
+
+    // Only strings that open and close on this line count. When in doubt, the marker is reported.
+    private static bool IsInsideString(string line, int index)
+    {
+        for (var i = 0; i < index; i++)
+        {
+            // Quotes after the start of a comment are prose.
+            if (CommentStartPattern().Match(line, i).Success)
+            {
+                return false;
+            }
+
+            // An apostrophe after a letter or a digit belongs to a word.
+            if (line[i] is not ('"' or '`' or '\'') || (line[i] == '\'' && i > 0 && char.IsLetterOrDigit(line[i - 1])))
+            {
+                continue;
+            }
+
+            var end = ClosingQuote(line, i);
+            if (end >= index)
+            {
+                return true;
+            }
+
+            i = Math.Max(i, end);
+        }
+
+        return false;
+    }
+
+    private static int ClosingQuote(string line, int opening)
+    {
+        for (var i = opening + 1; i < line.Length; i++)
+        {
+            if (line[i] == '\\')
+            {
+                i++;
+            }
+            else if (line[i] == line[opening])
+            {
+                return i;
+            }
+        }
+
+        return -1;
     }
 
     private static IEnumerable<(int Start, int Length)> CSharpBlocks(IReadOnlyList<string> lines) =>
@@ -189,6 +235,9 @@ public sealed partial class LeftoverCodeCheck : ICheck
 
     [GeneratedRegex(@"^\s*#\s*(?:-\s+)?(?:name|uses|run|with|steps|if|env):(?:\s|$)")]
     private static partial Regex YamlKeyPattern();
+
+    [GeneratedRegex(@"\G(?://|#|/\*|<!--|@\*)")]
+    private static partial Regex CommentStartPattern();
 
     [GeneratedRegex(@"#\d+|/issues/\d+")]
     private static partial Regex IssueReferencePattern();

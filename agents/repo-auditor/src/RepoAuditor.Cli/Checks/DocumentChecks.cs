@@ -81,6 +81,8 @@ public sealed class ReadmeShowcaseCheck : ICheck
 /// <summary>DOC-2, script part: every path the README cites exists.</summary>
 public sealed partial class ReadmePathsCheck : ICheck
 {
+    public const string PathsExist = "Cited paths exist.";
+
     public string Id => "DOC-2";
 
     public CheckOutcome Run(RepositorySnapshot repository, CheckDefinition definition, string repositoryType)
@@ -97,7 +99,7 @@ public sealed partial class ReadmePathsCheck : ICheck
 
         return broken.Count > 0
             ? CheckOutcome.Fail(broken)
-            : CheckOutcome.NotVerified("Cited paths exist. Restore and build are not implemented yet, and the rest needs a model.");
+            : CheckOutcome.NotVerified(PathsExist);
     }
 
     private static bool IsBroken(RepositorySnapshot repository, string target)

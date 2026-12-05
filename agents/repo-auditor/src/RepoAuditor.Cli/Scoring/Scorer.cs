@@ -14,6 +14,13 @@ public sealed record ScoreCard(
 
 public static class Scorer
 {
+    /// <summary>The total if every check that can pass in this mode, without a model, passed.</summary>
+    public static int Reachable(ChecklistDefinition checklist, IReadOnlyDictionary<string, CheckResult> results, bool allowCodeExecution) =>
+        Score(checklist, checklist.Checks.ToDictionary(c => c.Id, c =>
+            results[c.Id] == CheckResult.NotApplicable ? CheckResult.NotApplicable
+            : c.Kind == CheckDefinition.Script && (allowCodeExecution || !c.NeedsExecution) ? CheckResult.Pass
+            : CheckResult.NotVerified)).Total;
+
     public static ScoreCard Score(ChecklistDefinition checklist, IReadOnlyDictionary<string, CheckResult> results)
     {
         var criteria = new List<CriterionScore>();

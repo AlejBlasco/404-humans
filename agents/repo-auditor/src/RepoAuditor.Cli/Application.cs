@@ -38,7 +38,7 @@ public static class Application
 
             var results = audit.Results;
             var incomplete = results.Incomplete ? ", INCOMPLETE: secret scan not verified" : "";
-            output.WriteLine($"Score: {results.Score.Total}/100 (partial: no model){incomplete}");
+            output.WriteLine($"Score: {results.Score.Total}/100 (partial: no model; maximum in this mode: {results.ReachableScore(checklist)}/100){incomplete}");
             output.WriteLine($"P0 failures: {results.Checks.Count(c => c is { Priority: "P0", Result: CheckResult.Fail })}");
             output.WriteLine($"Report: {Path.Combine(folder, "report.md")}");
             output.WriteLine($"Results: {Path.Combine(folder, "results.json")}");
