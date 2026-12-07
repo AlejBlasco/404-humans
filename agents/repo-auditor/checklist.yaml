@@ -118,9 +118,12 @@ checks:
     thresholds:
       minimumBlockLines: 5
   - id: COD-4
-    kind: "M"
+    kind: "S/M"
     priority: P1
     passesWhen: "Errors are handled explicitly and no exception is silenced"
+    lists:
+      files: ["**/*.cs"]
+      skippedFiles: ["**/obj/**", "**/bin/**", "**/node_modules/**", "**/vendor/**"]
     issue:
       form: debt
       title: "Stop silencing exceptions"
@@ -195,9 +198,12 @@ checks:
         risk: "Decisions are reopened or reversed by accident"
         priority: "Soon"
   - id: DEC-2
-    kind: "M"
+    kind: "S/M"
     priority: P1
     passesWhen: "The main decisions compare alternatives and trade-offs"
+    lists:
+      files: ["docs/adr/[0-9][0-9][0-9][0-9]-*.md"]
+      headings: ["Options considered", "Alternatives considered", "Alternatives", "Opciones consideradas", "Alternativas"]
     issue:
       form: debt
       title: "Compare alternatives in the main decisions"
@@ -476,3 +482,58 @@ checks:
     lists:
       packages: ["Serilog", "OpenTelemetry"]
       codeSignals: ["AddHealthChecks", "MapHealthChecks"]
+
+# What the model judges in each check that uses one, and why a script cannot decide it (ADR 0009).
+# For S/M checks, the script part is described in the design and can only fail or stay not verified.
+modelParts:
+  - id: ARQ-2
+    definition: "Whether the layers that the documentation declares are respected by the project references and the namespaces."
+    reason: "Layers are declared in prose. A script sees references and cycles, not the intent."
+  - id: ARQ-3
+    definition: "Whether the structure of the code matches the architecture the repository documents."
+    reason: "It needs reading prose and code and comparing them. No fixed signal exists."
+  - id: COD-3
+    definition: "Whether a file is dead: nothing in the repository uses it."
+    reason: "Use through reflection, dependency injection or another project cannot be decided from the text of one file."
+  - id: COD-4
+    definition: "Whether a caught exception is handled: logged, translated, rethrown or recovered, and not swallowed."
+    reason: "Whether a non-empty catch block handles the error depends on what the code does. The script part only finds empty ones."
+  - id: TST-2
+    definition: "Whether the main features that the README announces have tests."
+    reason: "Linking a feature written in prose to a test needs reading both. Names do not match."
+  - id: TST-3
+    definition: "Whether each main feature has at least one test of a negative or error case."
+    reason: "It needs the failure modes of the feature and a reading of what each test asserts."
+  - id: DEC-2
+    definition: "Whether the main decisions compare real alternatives and state their trade-offs."
+    reason: "A script finds a heading. It cannot tell a real comparison from an empty one."
+  - id: SEC-4
+    definition: "Whether the default configuration is secure and the logs hold no sensitive data."
+    reason: "Secure by default and sensitive data are about meaning. Patterns of keys and values give too many false results."
+  - id: SEC-5
+    definition: "Whether the entry points check authorization and validate their input."
+    reason: "Entry points and their checks follow the framework and the style of each project."
+  - id: DOC-1
+    definition: "Whether the README is in English and explains problem, solution and stack at the start."
+    reason: "Language and the quality of an explanation are judgement. Language detection by a script is unreliable."
+  - id: DOC-2
+    definition: "Whether the instructions to start or use the project would work from a clean clone, beyond restore, build and the paths the README cites."
+    reason: "Free-form commands from the README are not executed (ADR 0001). The script part only restores, builds and checks paths."
+  - id: DOC-3
+    definition: "Whether the configuration the project needs is documented."
+    reason: "What is required depends on how the code uses its settings. Matching keys to prose is fragile."
+  - id: PERF-1
+    definition: "Whether the code has evident performance problems."
+    reason: "Evident problems (queries in loops, blocking calls, unbounded reads) have no closed list of signals."
+  - id: PERF-2
+    definition: "Whether every performance or scale claim is measured or declared as a limit."
+    reason: "Claims are written in prose. They have to be found and compared with the evidence."
+  - id: DEP-1
+    definition: "Whether the files found make the environment reproducible: versions pinned, setup complete."
+    reason: "The script part collects the files. Whether they are enough is judgement."
+  - id: DEP-2
+    definition: "Whether the configuration is externalized per environment and not written in the code."
+    reason: "It needs the use of each setting in the code. Environment files are only one of the signals."
+  - id: DEP-3
+    definition: "Whether logs are structured and a health check is wired and meaningful."
+    reason: "The script part collects the signals. Whether they are used is judgement."

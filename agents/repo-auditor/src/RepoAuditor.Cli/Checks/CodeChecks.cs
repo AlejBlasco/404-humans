@@ -242,3 +242,40 @@ public sealed partial class LeftoverCodeCheck : ICheck
     [GeneratedRegex(@"#\d+|/issues/\d+")]
     private static partial Regex IssueReferencePattern();
 }
+
+/// <summary>COD-4, script part: a catch block with nothing inside silences the exception.</summary>
+public sealed partial class EmptyCatchCheck : ICheck
+{
+    public string Id => "COD-4";
+
+    public CheckOutcome Run(RepositorySnapshot repository, CheckDefinition definition, string repositoryType)
+    {
+        var skipped = repository.Matching(definition.List("skippedFiles")).ToHashSet();
+        var findings = new List<Evidence>();
+
+        foreach (var file in repository.Matching(definition.List("files")).Where(f => !skipped.Contains(f)))
+        {
+            var text = repository.ReadText(file);
+            findings.AddRange(EmptyCatchPattern().Matches(text)
+                .Where(m => !IsNotCode(text, m.Index))
+                .Select(m => new Evidence($"{file}:{LineOf(text, m.Index)}", "catch block with nothing inside")));
+        }
+
+        return findings.Count > 0
+            ? CheckOutcome.Fail(findings)
+            : CheckOutcome.NotVerified("No empty catch blocks found. Whether the other catch blocks handle the error needs a model.");
+    }
+
+    private static int LineOf(string text, int index) => text.AsSpan(0, index).Count('\n') + 1;
+
+    // A match after "//" on its line is prose or commented-out code, which COD-3 covers. One after an odd number of quotes is text.
+    private static bool IsNotCode(string text, int index)
+    {
+        var lineStart = text.LastIndexOf('\n', Math.Max(index - 1, 0)) + 1;
+        var before = text.AsSpan(lineStart, index - lineStart);
+        return before.TrimStart().StartsWith("//") || before.Count('"') % 2 == 1;
+    }
+
+    [GeneratedRegex(@"\bcatch\b\s*(?:\([^()]*\))?\s*(?:when\s*\([^{}]*\))?\s*\{\s*\}")]
+    private static partial Regex EmptyCatchPattern();
+}

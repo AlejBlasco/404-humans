@@ -12,8 +12,8 @@ public class ChecklistTests
     {
         Assert.Equal(36, Checklist.Checks.Count);
         Assert.Equal(19, Checklist.Checks.Count(c => c.Kind == "S"));
-        Assert.Equal(5, Checklist.Checks.Count(c => c.Kind == "S/M"));
-        Assert.Equal(12, Checklist.Checks.Count(c => c.Kind == "M"));
+        Assert.Equal(7, Checklist.Checks.Count(c => c.Kind == "S/M"));
+        Assert.Equal(10, Checklist.Checks.Count(c => c.Kind == "M"));
     }
 
     [Fact]

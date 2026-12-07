@@ -17,6 +17,22 @@ public sealed class ChecklistDefinition
     public IssueSettings Issues { get; set; } = new();
 
     public List<CheckDefinition> Checks { get; set; } = [];
+
+    public List<ModelPart> ModelParts { get; set; } = [];
+
+    public ModelPart ModelPart(string id) =>
+        ModelParts.SingleOrDefault(p => p.Id == id)
+            ?? throw new ChecklistException($"{id}: the check has no model part in the checklist.");
+}
+
+/// <summary>What the model judges in a check, and why a script cannot decide it.</summary>
+public sealed class ModelPart
+{
+    public string Id { get; set; } = "";
+
+    public string Definition { get; set; } = "";
+
+    public string Reason { get; set; } = "";
 }
 
 public sealed class ExecutionSettings

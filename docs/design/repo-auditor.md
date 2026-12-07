@@ -2,7 +2,7 @@
 
 Status: accepted. Scope of this design: releases 0.1.x, a deterministic CLI that runs without a model, for .NET repositories and `kit-docs` repositories. Parts that arrive later are marked.
 
-Decisions: [ADR 0001](../adr/0001-checklist-interpretation-rules.md) (interpretation rules), [ADR 0002](../adr/0002-cli-stack-and-architecture.md) (stack), [ADR 0003](../adr/0003-model-interface.md) (model interface), [ADR 0004](../adr/0004-distribution.md) (distribution), [ADR 0005](../adr/0005-telemetry-and-token-measurement.md) (telemetry), [ADR 0006](../adr/0006-auditor-configuration.md) (auditor configuration), [ADR 0007](../adr/0007-declared-validation-scripts.md) (declared validation scripts), [ADR 0008](../adr/0008-publish-before-1.0.0.md) (publication before 1.0.0).
+Decisions: [ADR 0001](../adr/0001-checklist-interpretation-rules.md) (interpretation rules), [ADR 0002](../adr/0002-cli-stack-and-architecture.md) (stack), [ADR 0003](../adr/0003-model-interface.md) (model interface), [ADR 0004](../adr/0004-distribution.md) (distribution), [ADR 0005](../adr/0005-telemetry-and-token-measurement.md) (telemetry), [ADR 0006](../adr/0006-auditor-configuration.md) (auditor configuration), [ADR 0007](../adr/0007-declared-validation-scripts.md) (declared validation scripts), [ADR 0008](../adr/0008-publish-before-1.0.0.md) (publication before 1.0.0), [ADR 0009](../adr/0009-script-and-model-split.md) (what scripts and the model each judge).
 
 ## Command
 
@@ -57,9 +57,11 @@ Nothing is created on GitHub.
 | COD-1 | `dotnet build -c Release` reports no warnings | Execution |
 | COD-2 | `dotnet format --verify-no-changes` | Execution |
 | COD-3 (script part) | 5 or more consecutive lines of commented-out code, or a `TODO`, `FIXME` or `HACK` without an issue reference. Third-party and minified files are skipped | |
+| COD-4 (script part) | A `catch` block with nothing inside, in a C# file, gives `fail` ([ADR 0009](../adr/0009-script-and-model-split.md)) | |
 | TST-1 | Tests exist and `dotnet test` passes on a clean clone | Execution |
 | TST-4 | Three runs give the same result for every test | Execution |
 | DEC-1 | Decision file or heading (closed list below) | |
+| DEC-2 (script part) | A numbered decision record with no heading about options gives `fail` (closed list in `checklist.yaml`) | |
 | DEC-3 | Limitations or debt file or heading (closed list below) | |
 | SEC-1 | `gitleaks` over all refs, then the auditor exclusions are applied | `gitleaks` |
 | SEC-2 | Authors and committers of all refs are allowed emails, GitHub `noreply` addresses or bots. Other addresses are masked in the output. Without allowed emails in the auditor configuration, `not verified` | Auditor configuration |
@@ -78,6 +80,8 @@ Nothing is created on GitHub.
 | DEP-3 (script part) | Collects evidence only (closed list below) | |
 
 As [ADR 0001](../adr/0001-checklist-interpretation-rules.md) states, an S/M check without a model can only be `fail` or `not verified`.
+
+Every check that uses a model has, in `modelParts` of `checklist.yaml`, a definition of what the model judges and the reason why a script cannot decide it.
 
 ## Closed lists
 

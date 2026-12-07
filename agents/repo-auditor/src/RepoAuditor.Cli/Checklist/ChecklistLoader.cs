@@ -61,6 +61,13 @@ public static class ChecklistLoader
             Require(fields!.All(check.Issue.Fields.ContainsKey), $"{check.Id}: the issue template lacks fields.");
         }
 
+        var modelChecks = checklist.Checks.Where(c => c.Kind != CheckDefinition.Script).Select(c => c.Id).Order().ToList();
+        var documented = checklist.ModelParts.Select(p => p.Id).Order().ToList();
+        Require(modelChecks.SequenceEqual(documented), "Every check that uses a model, and only those, needs a model part.");
+        Require(
+            checklist.ModelParts.All(p => p.Definition.Trim().Length > 0 && p.Reason.Trim().Length > 0),
+            "Every model part needs a definition and a reason.");
+
         foreach (var type in checklist.RepositoryTypes)
         {
             Require(type.NotApplicable.All(ids.Contains), $"{type.Id}: unknown check in notApplicable.");

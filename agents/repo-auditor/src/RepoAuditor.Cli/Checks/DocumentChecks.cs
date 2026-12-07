@@ -136,3 +136,28 @@ public sealed partial class ReadmePathsCheck : ICheck
     [GeneratedRegex(@"^[A-Za-z][A-Za-z0-9+.-]*:")]
     private static partial Regex SchemePattern();
 }
+
+/// <summary>DEC-2, script part: every decision record has a heading that compares options.</summary>
+public sealed class AlternativesCheck : ICheck
+{
+    public string Id => "DEC-2";
+
+    public CheckOutcome Run(RepositorySnapshot repository, CheckDefinition definition, string repositoryType)
+    {
+        var records = repository.Matching(definition.List("files")).ToList();
+        if (records.Count == 0)
+        {
+            return CheckOutcome.NotVerified("There are no numbered decision records. DEC-1 reports their absence.");
+        }
+
+        var headings = definition.List("headings");
+        var missing = records
+            .Where(r => !Markdown.Headings(repository.ReadLines(r)).Any(h => Markdown.StartsWithAny(h.Text, headings)))
+            .Select(r => new Evidence(r, $"no heading starts with {string.Join(", ", headings)}"))
+            .ToList();
+
+        return missing.Count > 0
+            ? CheckOutcome.Fail(missing)
+            : CheckOutcome.NotVerified($"Every one of {records.Count} decision records has a heading about options. Whether they compare real alternatives needs a model.");
+    }
+}
