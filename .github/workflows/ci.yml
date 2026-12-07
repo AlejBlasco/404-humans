@@ -45,3 +45,34 @@ jobs:
         with:
           args: --offline --no-progress --exclude-path docs/adr/template.md --exclude-path .github './**/*.md'
           fail: true
+
+  installers:
+    name: Run the install scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: agents/repo-auditor
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: agents/repo-auditor/global.json
+      - name: install.sh
+        run: |
+          bash install.sh --dry-run
+          bash install.sh --skip-tool --home "$RUNNER_TEMP/empty-home" | grep "Skipped claude-code"
+          mkdir -p "$RUNNER_TEMP/sh-home/.claude"
+          bash install.sh --home "$RUNNER_TEMP/sh-home" --tool-path "$RUNNER_TEMP/sh-tool"
+          test -f "$RUNNER_TEMP/sh-home/.claude/skills/repo-auditor/SKILL.md"
+          "$RUNNER_TEMP/sh-tool/repo-auditor" --help
+      - name: install.ps1
+        shell: pwsh
+        run: |
+          ./install.ps1 -DryRun
+          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP/ps-home/.claude" | Out-Null
+          ./install.ps1 -HomeFolder "$env:RUNNER_TEMP/ps-home" -ToolPath "$env:RUNNER_TEMP/ps-tool"
+          if (-not (Test-Path "$env:RUNNER_TEMP/ps-home/.claude/skills/repo-auditor/SKILL.md")) { throw 'The skill was not copied.' }
+          & "$env:RUNNER_TEMP/ps-tool/repo-auditor" --help

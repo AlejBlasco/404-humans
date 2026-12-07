@@ -267,6 +267,20 @@ public class EvidenceBundleTests
     }
 
     [Fact]
+    public void Files_without_a_match_do_not_use_up_the_limit_and_the_files_left_out_are_counted()
+    {
+        var limit = Fixtures.Checklist.ModelBundle.MaximumFilesPerCheck;
+        var silent = Enumerable.Range(0, limit).Select(i => ($"src/A{i:00}.cs", "class A { }"));
+        var catching = Enumerable.Range(0, limit + 3).Select(i => ($"src/B{i:00}.cs", "class B { void M() { try { } catch { Log(); } } }"));
+
+        var check = Check(Build([.. silent, .. catching]), "COD-4");
+
+        Assert.Equal(limit, check["files"]!.AsArray().Count);
+        Assert.Equal("src/B00.cs", (string)check["files"]![0]!["path"]!);
+        Assert.Equal(3, (int)check["omittedFiles"]!);
+    }
+
+    [Fact]
     public void A_mixed_check_that_failed_in_its_script_part_is_not_asked()
     {
         using var folder = new TempFolder();

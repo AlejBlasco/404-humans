@@ -18,6 +18,10 @@
   <ItemGroup>
     <None Include="..\..\results.schema.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\answers.schema.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\skill\SKILL.md" Link="skill\SKILL.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\skill-targets.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\install.sh" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\install.ps1" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Recorded\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

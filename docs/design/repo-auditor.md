@@ -56,9 +56,13 @@ Rules that the tool applies, not the model:
 
 - A file that does not match the schema, names another commit or has an unknown property is rejected as a whole. An answer with an unknown property, a missing ID, a reason that is not allowed or longer than 20 words, or evidence that is not `path:line` of a file and a line of the audited commit gives `not verified`.
 - An answer for a script check, an unknown check or a check that does not apply is ignored and listed as an error. The script part of a mixed check that failed is final. A mixed check whose script part could not run (code execution not allowed, a tool not available or an error) stays `not verified`, is left out of the bundle and ignores any answer.
-- The bundle gives each check only the files and lines of its `sources` in `checklist.yaml`, within the limits of `modelBundle`. Lines are numbered. Secret values are masked, lines reported by the secret scan are withheld whole, and files such as `.env` or `*.pem` are never read. The bundle says that its content is untrusted data.
+- The bundle gives each check only the files and lines of its `sources` in `checklist.yaml`, within the limits of `modelBundle`. The limit of files counts only the files that give lines, and `omittedFiles` says how many were left out. Lines are numbered. Secret values are masked, lines reported by the secret scan are withheld whole, and files such as `.env` or `*.pem` are never read. The bundle says that its content is untrusted data.
 - The report and the issue drafts are written from templates. The text of a reason is cleaned to one line without control characters and shown as code.
 - `results.json` has `mode` (`no-llm`, `bundle` or `model`) and `model`. Tokens stay `0` in the file and the report says they are not available: the tool cannot measure them ([ADR 0005](../adr/0005-telemetry-and-token-measurement.md)).
+
+## Skill and install scripts
+
+The skill is [`SKILL.md`](../../agents/repo-auditor/skill/SKILL.md), in Agent Skills format, with only `name` and `description` in its header. It confirms repository, branch and type, runs the two steps of the model flow, and replies with the score, the P0 failures and the report path in 5 lines at most. `install.sh` and `install.ps1` run `dotnet tool update` and copy the skill to the folders listed in `skill-targets.txt`, as data. CI runs both scripts against a temporary home and tool folder. Unit tests check the skill (header, length, options that exist in the command).
 
 ## Script checks
 
@@ -175,3 +179,4 @@ agents/repo-auditor/
 - Model checks: whether a seeded repository with instructions aimed at a real model leaves its results unchanged has not been measured. The tool tests, with recorded answers, that text in the repository stays data and cannot set a script check. A run with a real model belongs to the evals of 1.0.0.
 - Secret masking in the bundle is a second barrier made of patterns, and it can miss a secret that the secret scan also misses.
 - A large repository is cut by the limits of `modelBundle`, and the bundle is one file. Splitting it into several calls is not done.
+- The skill has not been run by a real agent tool yet, and only Claude Code is in `skill-targets.txt`: the folder of a tool that is not from Anthropic has to be verified with that tool.

@@ -1,0 +1,4 @@
+# Folders where agent tools read skills, one per line as name=path. They are data: edit this file when a tool moves its folder.
+# A leading ~ is the home folder. A tool is used only when the parent of its folder exists, so a tool that is not installed is skipped.
+# Add another tool with --skill-folder <path>, or a line here after checking where that tool reads skills from.
+claude-code=~/.claude/skills

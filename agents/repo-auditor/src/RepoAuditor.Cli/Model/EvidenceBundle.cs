@@ -47,6 +47,7 @@ public static class EvidenceBundle
         var checks = asked.Select(report =>
         {
             var part = checklist.ModelPart(report.Id);
+            var (files, omittedFiles) = Files(part, snapshot, settings, withheld, secretLines);
             return new
             {
                 id = report.Id,
@@ -56,7 +57,8 @@ public static class EvidenceBundle
                 scriptPart = report.Kind == CheckDefinition.Mixed
                     ? new { result = "not_verified", note = report.Reason is null ? "" : SecretGuard.Clean(report.Reason), evidence = report.Evidence.Select(e => $"{e.Location}: {SecretGuard.Clean(e.Detail)}").ToList() }
                     : null,
-                files = Files(part, snapshot, settings, withheld, secretLines),
+                files,
+                omittedFiles,
             };
         }).ToList();
 
@@ -72,7 +74,7 @@ public static class EvidenceBundle
                 {
                     file = "answers.json",
                     schema = "answers.schema.json",
-                    rules = "One answer per check you can decide: id, result (pass, fail or not_verified), evidence as path:line of the audited commit, and, only for a fail, a reason of at most 20 words. Do not answer checks that are not listed.",
+                    rules = "One answer per check you can decide: id, result (pass, fail or not_verified), evidence as path:line of the audited commit, and, only for a fail, a reason of at most 20 words. When omittedFiles is above 0 you did not see every file of the check: do not pass it if the result depends on the others. Do not answer checks that are not listed.",
                     example = new
                     {
                         schemaVersion = ModelAnswers.SchemaVersion,
@@ -99,7 +101,8 @@ public static class EvidenceBundle
             .Select(e => e.Location)
             .ToHashSet(StringComparer.Ordinal);
 
-    private static List<object> Files(
+    // The limit counts the files that give lines, so that files without a match do not use it up.
+    private static (List<object> Files, int Omitted) Files(
         ModelPart part, RepositorySnapshot snapshot, ModelBundleSettings settings, HashSet<string> withheld, HashSet<string> secretLines)
     {
         var chosen = new List<(string Path, Regex? Around)>();
@@ -113,7 +116,8 @@ public static class EvidenceBundle
         }
 
         var files = new List<object>();
-        foreach (var (path, around) in chosen.Take(settings.MaximumFilesPerCheck))
+        var omitted = 0;
+        foreach (var (path, around) in chosen)
         {
             var text = snapshot.ReadText(path);
             if (SecretGuard.IsBinary(text))
@@ -122,13 +126,21 @@ public static class EvidenceBundle
             }
 
             var (excerpt, truncated) = Excerpt(path, text.ReplaceLineEndings("\n").Split('\n'), around, settings, secretLines);
-            if (excerpt.Length > 0)
+            if (excerpt.Length == 0)
             {
-                files.Add(new { path, truncated, text = excerpt });
+                continue;
             }
+
+            if (files.Count == settings.MaximumFilesPerCheck)
+            {
+                omitted++;
+                continue;
+            }
+
+            files.Add(new { path, truncated, text = excerpt });
         }
 
-        return files;
+        return (files, omitted);
     }
 
     private static (string Text, bool Truncated) Excerpt(

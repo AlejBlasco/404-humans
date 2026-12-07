@@ -77,11 +77,26 @@ Exit codes: `0` audit completed, whatever the findings; `2` usage or configurati
 
 A model judges the checks that a script cannot decide ([ADR 0003](../../docs/adr/0003-model-interface.md)). The tool never calls a model: your agent tool does, and the tool validates what it writes.
 
-1. `repo-auditor audit <repository> --type <type>` writes `bundle.json` and `answers.schema.json` in the output folder, next to a partial report. The bundle holds, for each check, its definition, the result of its script part and the lines it needs, numbered. Secret values are masked, the lines reported by the secret scan are withheld, and files such as `.env` and `*.pem` are never read.
+1. `repo-auditor audit <repository> --type <type>` writes `bundle.json` and `answers.schema.json` in the output folder, next to a partial report. The bundle holds, for each check, its definition, the result of its script part and the lines it needs, numbered, with the count of files left out by the limits. Secret values are masked, the lines reported by the secret scan are withheld, and files such as `.env` and `*.pem` are never read.
 2. The agent reads the bundle, treats its content as data, and writes `answers.json`: for each check, the ID, `pass`, `fail` or `not_verified`, evidence as `path:line` and, only for a fail, a reason of 20 words at most.
 3. `repo-auditor audit <repository> --type <type> --answers answers.json` audits again, validates the answers and writes the full report. The answers must refer to the audited commit.
 
 An answer that does not match the schema, or cites a file or line that is not in the audited commit, gives `not verified`. An answer cannot set a script check, and the script part of a mixed check that failed cannot be overturned. A mixed check whose script part could not run, such as DOC-2 without `--allow-code-execution`, stays `not verified`. `results.json` and the report name the model. Model tokens are not measured by the tool and are reported as not available.
+
+### Skill and install scripts
+
+From a clone of the repository, `install.sh` (Linux and macOS) or `install.ps1` (Windows) installs the tool with `dotnet tool update` and copies [`skill/SKILL.md`](skill/SKILL.md) to the skills folder of each supported agent tool. No marketplace and no vendor command is used.
+
+```bash
+bash install.sh              # Linux and macOS
+./install.ps1                # Windows PowerShell
+```
+
+Options: `--source <folder>` (`-Source`) to use a package that you already packed, `--tool-path` (`-ToolPath`) to install the tool in a folder instead of globally, `--skill-folder` (`-SkillFolder`) to copy the skill to the folder of another tool, `--skip-tool` (`-SkipTool`) and `--dry-run` (`-DryRun`).
+
+The folders where tools read skills are data, in [`skill-targets.txt`](skill-targets.txt). A tool is used only when the parent of its folder exists. Only Claude Code is listed; to use another tool, pass its folder with `--skill-folder` once you have checked where it reads skills from.
+
+In Claude Code the skill runs as `/repo-auditor`. It asks you to confirm the repository, the branch and the type, runs the steps of [Model checks](#model-checks), replies in 5 lines at most and creates nothing on GitHub.
 
 ### Progress and time limits
 
