@@ -4,13 +4,14 @@ using System.Text.RegularExpressions;
 using RepoAuditor.Cli.Checklist;
 using RepoAuditor.Cli.Checks;
 using RepoAuditor.Cli.Configuration;
+using RepoAuditor.Cli.Model;
 using RepoAuditor.Cli.Reporting;
 using RepoAuditor.Cli.Scoring;
 using RepoAuditor.Cli.Tools;
 
 namespace RepoAuditor.Cli;
 
-public sealed record Audit(AuditResults Results, IReadOnlyList<Draft> Issues);
+public sealed record Audit(AuditResults Results, IReadOnlyList<Draft> Issues, string? Bundle = null);
 
 public sealed partial class AuditRunner(
     ChecklistDefinition checklist,
@@ -35,6 +36,7 @@ public sealed partial class AuditRunner(
         var local = LocalPath(options.Repository);
         RequireOutside(local, options.Output ?? DefaultOutput, "The output folder");
         RequireOutside(local, options.ConfigurationFile, "The configuration file");
+        var answersText = options.AnswersFile is null ? null : ReadAnswersFile(options.AnswersFile);
         var configuration = options.ConfigurationFile is null ? new AuditorConfiguration() : AuditorConfiguration.Load(options.ConfigurationFile);
 
         var workspace = Directory.CreateTempSubdirectory("repo-auditor-").FullName;
@@ -64,6 +66,16 @@ public sealed partial class AuditRunner(
             var errors = new List<string>();
             var available = checks(context);
             var reports = checklist.Checks.Select(d => Evaluate(d, available, snapshot, options.Type, errors)).ToList();
+            var commit = git.HeadCommit(clone);
+            var branch = git.Branch(clone);
+            var answers = answersText is null ? null : ModelAnswers.Read(answersText, checklist, options.Type, snapshot, commit);
+            if (answers is not null)
+            {
+                reports = reports.Select(r => WithAnswer(r, answers, context.Observations)).ToList();
+                errors.AddRange(answers.Problems);
+            }
+
+            var bundle = options.Mode == AuditOptions.BundleMode ? EvidenceBundle.Build(checklist, options.Type, snapshot, branch, commit, reports) : null;
             var score = Scorer.Score(checklist, reports.ToDictionary(r => r.Id, r => r.Result));
             _progress.Step("preparing the report");
 
@@ -72,12 +84,12 @@ public sealed partial class AuditRunner(
                 checklist.Version,
                 Redactor.Clean(WithoutCredentials(options.Repository)),
                 identity?.ToString(),
-                git.Branch(clone),
-                git.HeadCommit(clone),
+                branch,
+                commit,
                 options.Type,
-                "no-llm",
+                options.Mode,
                 options.AllowCodeExecution,
-                Partial: true,
+                Partial: options.Mode != AuditOptions.ModelMode || reports.Any(r => r.Kind != CheckDefinition.Script && r.Result == CheckResult.NotVerified),
                 score.Incomplete,
                 score,
                 reports,
@@ -88,10 +100,11 @@ public sealed partial class AuditRunner(
                 started,
                 Math.Round(clock.Elapsed.TotalSeconds, 1),
                 errors.Select(Redactor.Clean).ToList(),
-                TokenUsage.None);
+                TokenUsage.None,
+                answers?.Model);
 
             var issues = IssueProposal.Create(checklist, results, evidence => Changes(git, clone, snapshot, evidence));
-            return new Audit(results, issues);
+            return new Audit(results, issues, bundle);
         }
         finally
         {
@@ -118,12 +131,62 @@ public sealed partial class AuditRunner(
 
         File.WriteAllText(Path.Combine(folder, "results.json"), audit.Results.ToJson());
         File.WriteAllText(Path.Combine(folder, "report.md"), ReportWriter.Write(checklist, audit.Results));
+        if (audit.Bundle is not null)
+        {
+            File.WriteAllText(Path.Combine(folder, "bundle.json"), audit.Bundle);
+            File.WriteAllText(Path.Combine(folder, "answers.schema.json"), AnswersSchema());
+        }
+
         foreach (var draft in audit.Issues)
         {
             File.WriteAllText(Path.Combine(issues, draft.File), draft.Content);
         }
 
         return folder;
+    }
+
+    private static string ReadAnswersFile(string file) =>
+        File.Exists(file) ? File.ReadAllText(file) : throw new UsageException($"The answers file does not exist: {file}");
+
+    private static string AnswersSchema()
+    {
+        using var stream = typeof(AuditRunner).Assembly.GetManifestResourceStream("answers.schema.json")
+            ?? throw new ChecklistException("The embedded answers schema is missing.");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
+    // A model answers only what a script ran and did not fail: a failed script part is final,
+    // and a model cannot stand in for a script part that did not run.
+    private static CheckReport WithAnswer(CheckReport report, AnswerSet answers, List<string> observations)
+    {
+        if (report.Kind == CheckDefinition.Script || report.Result is CheckResult.NotApplicable)
+        {
+            return report;
+        }
+
+        if (report.Result == CheckResult.Fail)
+        {
+            if (answers.Outcomes.ContainsKey(report.Id))
+            {
+                observations.Add($"The answer of the model for {report.Id} was ignored: the script part failed.");
+            }
+
+            return report;
+        }
+
+        if (report.ScriptDidNotRun && report.Kind == CheckDefinition.Mixed)
+        {
+            if (answers.Outcomes.ContainsKey(report.Id))
+            {
+                observations.Add($"The answer of the model for {report.Id} was ignored: the script part did not run.");
+            }
+
+            return report;
+        }
+
+        var outcome = answers.Outcomes.TryGetValue(report.Id, out var answered) ? answered : CheckOutcome.NotVerified(answers.MissingReason);
+        return report with { Result = outcome.Result, Reason = outcome.Reason, Evidence = outcome.Evidence };
     }
 
     private BuildSession NewBuild(
@@ -160,7 +223,8 @@ public sealed partial class AuditRunner(
             definition.Priority,
             outcome.Result,
             outcome.Reason is null ? null : Redactor.Clean(outcome.Reason),
-            outcome.Evidence.Select(e => e with { Detail = Redactor.Clean(e.Detail) }).ToList());
+            outcome.Evidence.Select(e => e with { Detail = Redactor.Clean(e.Detail) }).ToList(),
+            outcome.ScriptDidNotRun);
     }
 
     private CheckOutcome Outcome(
@@ -179,7 +243,7 @@ public sealed partial class AuditRunner(
         var check = available.SingleOrDefault(c => c.Id == definition.Id);
         if (check is null)
         {
-            return CheckOutcome.NotVerified("Not implemented yet.");
+            return CheckOutcome.Blocked("Not implemented yet.");
         }
 
         _progress.Step($"check {definition.Id}");
@@ -194,13 +258,13 @@ public sealed partial class AuditRunner(
         }
         catch (ToolUnavailableException exception)
         {
-            return CheckOutcome.NotVerified(exception.Message);
+            return CheckOutcome.Blocked(exception.Message);
         }
         catch (Exception exception)
         {
             // One broken check must not hide the others, and must not fail silently.
             errors.Add($"{definition.Id}: {exception.GetType().Name}: {exception.Message}");
-            return CheckOutcome.NotVerified("The check failed to run. See errors.");
+            return CheckOutcome.Blocked("The check failed to run. See errors.");
         }
     }
 

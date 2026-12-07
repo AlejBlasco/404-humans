@@ -244,7 +244,7 @@ public sealed class StartInstructionsCheck(AuditContext context) : ICheck
 
         if (!context.CodeExecutionAllowed)
         {
-            return PathsExist(AuditContext.ExecutionNotAllowed);
+            return CheckOutcome.Blocked($"{ReadmePathsCheck.PathsExist} {AuditContext.ExecutionNotAllowed}");
         }
 
         var build = context.Build();

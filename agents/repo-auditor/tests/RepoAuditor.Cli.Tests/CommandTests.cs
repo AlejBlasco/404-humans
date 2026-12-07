@@ -14,7 +14,7 @@ public class CommandTests
             ["audit", "repo", "--type", "app", "--no-llm", "--branch", "main", "--config", "c.yaml", "--output", "out", "--allow-code-execution"],
             Types);
 
-        Assert.Equal(new AuditOptions("repo", "app", "main", "c.yaml", "out", true), options);
+        Assert.Equal(new AuditOptions("repo", "app", "main", "c.yaml", "out", true, NoModel: true), options);
     }
 
     [Fact]
@@ -24,7 +24,8 @@ public class CommandTests
     [Theory]
     [InlineData("audit repo --no-llm")]
     [InlineData("audit repo --type web --no-llm")]
-    [InlineData("audit repo --type app")]
+    [InlineData("audit repo --type app --no-llm --answers a.json")]
+    [InlineData("audit repo --type app --answers")]
     [InlineData("audit --type app --no-llm")]
     [InlineData("audit repo --type app --no-llm --fix")]
     [InlineData("audit repo other --type app --no-llm")]

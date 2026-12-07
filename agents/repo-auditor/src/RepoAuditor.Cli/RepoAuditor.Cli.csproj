@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="..\..\checklist.yaml" LogicalName="checklist.yaml" />
+    <EmbeddedResource Include="..\..\answers.schema.json" LogicalName="answers.schema.json" />
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 

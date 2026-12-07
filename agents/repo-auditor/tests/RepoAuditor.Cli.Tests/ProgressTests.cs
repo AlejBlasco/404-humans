@@ -158,7 +158,7 @@ public class ProgressTests
             _ => [new SlowCheck(() => slow.Run("git", ["-c", "alias.wait=!sleep 10", "wait"]))],
             new FakeRunner((_, arguments) => new ProcessResult(0, arguments.Contains("rev-parse") ? new string('0', 40) : "", "")));
 
-        var report = runner.Run(new AuditOptions("https://example.com/r.git", "app", null, null, null, false))
+        var report = runner.Run(new AuditOptions("https://example.com/r.git", "app", null, null, null, false, NoModel: true))
             .Results.Checks.Single(c => c.Id == "CI-1");
 
         Assert.Equal(CheckResult.NotVerified, report.Result);

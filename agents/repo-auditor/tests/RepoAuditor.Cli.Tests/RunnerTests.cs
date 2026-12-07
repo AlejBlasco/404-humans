@@ -38,7 +38,7 @@ public class RunnerTests
     private static Reporting.CheckReport Run(string id, Func<CheckOutcome> outcome, out IReadOnlyList<string> errors)
     {
         var runner = new AuditRunner(Fixtures.Checklist, _ => [new StubCheck(id, outcome)], new EmptyRepository());
-        var results = runner.Run(new AuditOptions("https://example.com/r.git", "app", null, null, null, false)).Results;
+        var results = runner.Run(new AuditOptions("https://example.com/r.git", "app", null, null, null, false, NoModel: true)).Results;
         errors = results.Errors;
         return results.Checks.Single(c => c.Id == id);
     }

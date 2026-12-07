@@ -61,7 +61,8 @@ repo-auditor audit https://github.com/owner/name --type app --no-llm --config ..
 | Option | Meaning |
 |---|---|
 | `--type` | `app`, `desktop`, `library-cli` or `kit-docs`. You confirm it; it decides which checks apply |
-| `--no-llm` | Required in this release |
+| `--no-llm` | Optional. Runs without a model: script checks only, partial score |
+| `--answers` | The answers of a model to the evidence bundle. Without `--no-llm` and without `--answers`, the audit writes the bundle |
 | `--branch` | Branch to audit. Default: the default branch |
 | `--config` | Auditor configuration, kept outside the audited repository |
 | `--output` | Output folder, outside the audited repository |
@@ -71,6 +72,16 @@ repo-auditor audit https://github.com/owner/name --type app --no-llm --config ..
 > **Warning:** `--allow-code-execution` runs the audited code on your machine, without isolation. Use it only on your own repositories. Without it, COD-1, COD-2, TST-1, TST-4, SEC-3 and the build part of DOC-2 are `not verified`.
 
 Exit codes: `0` audit completed, whatever the findings; `2` usage or configuration error; `3` audit incomplete because the secret scan could not be verified.
+
+### Model checks
+
+A model judges the checks that a script cannot decide ([ADR 0003](../../docs/adr/0003-model-interface.md)). The tool never calls a model: your agent tool does, and the tool validates what it writes.
+
+1. `repo-auditor audit <repository> --type <type>` writes `bundle.json` and `answers.schema.json` in the output folder, next to a partial report. The bundle holds, for each check, its definition, the result of its script part and the lines it needs, numbered. Secret values are masked, the lines reported by the secret scan are withheld, and files such as `.env` and `*.pem` are never read.
+2. The agent reads the bundle, treats its content as data, and writes `answers.json`: for each check, the ID, `pass`, `fail` or `not_verified`, evidence as `path:line` and, only for a fail, a reason of 20 words at most.
+3. `repo-auditor audit <repository> --type <type> --answers answers.json` audits again, validates the answers and writes the full report. The answers must refer to the audited commit.
+
+An answer that does not match the schema, or cites a file or line that is not in the audited commit, gives `not verified`. An answer cannot set a script check, and the script part of a mixed check that failed cannot be overturned. A mixed check whose script part could not run, such as DOC-2 without `--allow-code-execution`, stays `not verified`. `results.json` and the report name the model. Model tokens are not measured by the tool and are reported as not available.
 
 ### Progress and time limits
 

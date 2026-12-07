@@ -23,7 +23,7 @@ public static class SchemaValidator
         {
             switch (keyword.Name)
             {
-                case "$schema" or "title" or "required" or "properties":
+                case "$schema" or "title" or "description" or "required" or "properties":
                     break;
                 case "type":
                     var allowed = keyword.Value.ValueKind == JsonValueKind.Array
@@ -60,6 +60,20 @@ public static class SchemaValidator
                     if (value.ValueKind == JsonValueKind.Number && value.GetDecimal() > keyword.Value.GetDecimal())
                     {
                         errors.Add($"{path}: above {keyword.Value}");
+                    }
+
+                    break;
+                case "maxItems":
+                    if (value.ValueKind == JsonValueKind.Array && value.GetArrayLength() > keyword.Value.GetInt32())
+                    {
+                        errors.Add($"{path}: too many items");
+                    }
+
+                    break;
+                case "maxLength":
+                    if (value.ValueKind == JsonValueKind.String && value.GetString()!.Length > keyword.Value.GetInt32())
+                    {
+                        errors.Add($"{path}: too long");
                     }
 
                     break;

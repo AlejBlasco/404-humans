@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <None Include="..\..\results.schema.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\answers.schema.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Recorded\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

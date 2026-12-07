@@ -25,11 +25,16 @@ public sealed record CheckOutcome
 
     public IReadOnlyList<Evidence> Evidence { get; }
 
+    /// <summary>The script could not run, so a model cannot decide the check in its place.</summary>
+    public bool ScriptDidNotRun { get; private init; }
+
     public static CheckOutcome Pass(params IReadOnlyList<Evidence> evidence) => new(CheckResult.Pass, null, Required(evidence));
 
     public static CheckOutcome Fail(params IReadOnlyList<Evidence> evidence) => new(CheckResult.Fail, null, Required(evidence));
 
     public static CheckOutcome NotVerified(string reason, params IReadOnlyList<Evidence> evidence) => new(CheckResult.NotVerified, reason, evidence);
+
+    public static CheckOutcome Blocked(string reason) => new(CheckResult.NotVerified, reason, []) { ScriptDidNotRun = true };
 
     public static CheckOutcome NotApplicable() => new(CheckResult.NotApplicable, "Not applicable to this repository type.", []);
 

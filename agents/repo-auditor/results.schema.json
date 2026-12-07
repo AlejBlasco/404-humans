@@ -3,7 +3,7 @@
   "title": "repo-auditor results",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "checklistVersion", "repository", "gitHubRepository", "branch", "commit", "type", "mode", "allowCodeExecution", "partial", "incomplete", "score", "checks", "observations", "exclusions", "tools", "operatingSystem", "startedAtUtc", "durationSeconds", "errors", "tokens"],
+  "required": ["schemaVersion", "checklistVersion", "repository", "gitHubRepository", "branch", "commit", "type", "mode", "allowCodeExecution", "partial", "incomplete", "score", "checks", "observations", "exclusions", "tools", "operatingSystem", "startedAtUtc", "durationSeconds", "errors", "tokens", "model"],
   "properties": {
     "schemaVersion": { "const": 1 },
     "checklistVersion": { "type": "integer", "minimum": 1 },
@@ -12,7 +12,7 @@
     "branch": { "type": "string", "minLength": 1 },
     "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
     "type": { "enum": ["app", "desktop", "library-cli", "kit-docs"] },
-    "mode": { "const": "no-llm" },
+    "mode": { "enum": ["no-llm", "bundle", "model"] },
     "allowCodeExecution": { "type": "boolean" },
     "partial": { "type": "boolean" },
     "incomplete": { "type": "boolean" },
@@ -87,6 +87,7 @@
     "startedAtUtc": { "type": "string", "format": "date-time" },
     "durationSeconds": { "type": "number", "minimum": 0 },
     "errors": { "type": "array", "items": { "type": "string" } },
+    "model": { "type": ["string", "null"], "minLength": 1 },
     "tokens": {
       "type": "object",
       "additionalProperties": false,

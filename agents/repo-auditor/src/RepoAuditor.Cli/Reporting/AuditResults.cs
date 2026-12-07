@@ -13,7 +13,8 @@ public sealed record CheckReport(
     string Priority,
     CheckResult Result,
     string? Reason,
-    IReadOnlyList<Evidence> Evidence);
+    IReadOnlyList<Evidence> Evidence,
+    [property: JsonIgnore] bool ScriptDidNotRun = false);
 
 public sealed record AppliedExclusion(string Fingerprint, string Reason);
 
@@ -43,7 +44,8 @@ public sealed record AuditResults(
     DateTimeOffset StartedAtUtc,
     double DurationSeconds,
     IReadOnlyList<string> Errors,
-    TokenUsage Tokens)
+    TokenUsage Tokens,
+    string? Model = null)
 {
     public const int CurrentSchemaVersion = 1;
 

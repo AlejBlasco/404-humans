@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "repo-auditor answers of a model",
+  "description": "The answers of a model to the evidence bundle. The tool validates them again: an answer that does not match, or cites a file or line that is not in the audited commit, gives not verified.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "commit", "model", "answers"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "model": { "type": "string", "minLength": 1, "maxLength": 100 },
+    "answers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "result"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Z]+-[0-9]+$" },
+          "result": { "enum": ["pass", "fail", "not_verified"] },
+          "evidence": {
+            "description": "path:line of a file of the audited commit. At least one for a pass or a fail, none for not_verified.",
+            "type": "array",
+            "maxItems": 10,
+            "items": { "type": "string", "pattern": "^[^\\:]+:[1-9][0-9]*$" }
+          },
+          "reason": {
+            "description": "Only for a fail, 20 words at most.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

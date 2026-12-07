@@ -34,6 +34,15 @@ execution:
   # A test needs a service that is not available: not verified.
   serviceSignals: ["DockerUnavailableException", "Docker is either not running or misconfigured", "Cannot connect to the Docker daemon", "A network-related or instance-specific error occurred", "Connection refused", "No connection could be made because the target machine actively refused it"]
 
+modelBundle:
+  # Limits of the evidence given to the model. Lines are numbered so that answers can cite them.
+  maximumTreeFiles: 400
+  maximumFilesPerCheck: 12
+  maximumLinesPerFile: 120
+  contextLines: 2
+  # Files whose content is never given to the model.
+  withheldFiles: ["**/.env", "**/.env.local", "**/.env.development", "**/.env.production", "**/*.pem", "**/*.pfx", "**/*.key", "**/*.p12", "**/secrets.json", "**/id_rsa*", "**/.gitleaksignore"]
+
 issues:
   maximum: 8
   frequencyWindowDays: 365
@@ -489,51 +498,67 @@ modelParts:
   - id: ARQ-2
     definition: "Whether the layers that the documentation declares are respected by the project references and the namespaces."
     reason: "Layers are declared in prose. A script sees references and cycles, not the intent."
+    sources: [ { files: ["**/*.csproj"] }, { files: ["ARCHITECTURE.md", "docs/architecture.md", "docs/architecture/*.md", "README.md"] } ]
   - id: ARQ-3
     definition: "Whether the structure of the code matches the architecture the repository documents."
     reason: "It needs reading prose and code and comparing them. No fixed signal exists."
+    sources: [ { files: ["ARCHITECTURE.md", "docs/architecture.md", "docs/architecture/*.md", "README.md"] } ]
   - id: COD-3
     definition: "Whether a file is dead: nothing in the repository uses it."
     reason: "Use through reflection, dependency injection or another project cannot be decided from the text of one file."
   - id: COD-4
     definition: "Whether a caught exception is handled: logged, translated, rethrown or recovered, and not swallowed."
     reason: "Whether a non-empty catch block handles the error depends on what the code does. The script part only finds empty ones."
+    sources: [ { files: ["**/*.cs"], around: '\bcatch\b' } ]
   - id: TST-2
     definition: "Whether the main features that the README announces have tests."
     reason: "Linking a feature written in prose to a test needs reading both. Names do not match."
+    sources: [ { files: ["README.md"] }, { files: ["**/*Test*/**/*.cs", "**/*Test*.cs"], around: '\[(Fact|Theory|Test|TestMethod|TestCase)' } ]
   - id: TST-3
     definition: "Whether each main feature has at least one test of a negative or error case."
     reason: "It needs the failure modes of the feature and a reading of what each test asserts."
+    sources: [ { files: ["**/*Test*/**/*.cs", "**/*Test*.cs"], around: "Throws|Invalid|NotFound|Unauthorized|BadRequest|Fail|Reject|Error" } ]
   - id: DEC-2
     definition: "Whether the main decisions compare real alternatives and state their trade-offs."
     reason: "A script finds a heading. It cannot tell a real comparison from an empty one."
+    sources: [ { files: ["DECISIONS.md", "docs/adr/[0-9][0-9][0-9][0-9]-*.md"] } ]
   - id: SEC-4
     definition: "Whether the default configuration is secure and the logs hold no sensitive data."
     reason: "Secure by default and sensitive data are about meaning. Patterns of keys and values give too many false results."
+    sources: [ { files: ["**/appsettings*.json", "**/launchSettings.json"] }, { files: ["**/*.cs"], around: 'Log(Information|Debug|Warning|Error|Critical)\(|logger\.|UseDeveloperExceptionPage|AllowAnyOrigin|UseHttpsRedirection' } ]
   - id: SEC-5
     definition: "Whether the entry points check authorization and validate their input."
     reason: "Entry points and their checks follow the framework and the style of each project."
+    sources: [ { files: ["**/*.cs"], around: '\[Authorize|\[AllowAnonymous|\.Map(Get|Post|Put|Delete)\(|\[Http(Get|Post|Put|Delete)|ModelState|Validate' } ]
   - id: DOC-1
     definition: "Whether the README is in English and explains problem, solution and stack at the start."
     reason: "Language and the quality of an explanation are judgement. Language detection by a script is unreliable."
+    sources: [ { files: ["README.md"] } ]
   - id: DOC-2
     definition: "Whether the instructions to start or use the project would work from a clean clone, beyond restore, build and the paths the README cites."
     reason: "Free-form commands from the README are not executed (ADR 0001). The script part only restores, builds and checks paths."
+    sources: [ { files: ["README.md"] } ]
   - id: DOC-3
     definition: "Whether the configuration the project needs is documented."
     reason: "What is required depends on how the code uses its settings. Matching keys to prose is fragile."
+    sources: [ { files: ["README.md"] }, { files: ["**/appsettings*.json", "**/.env.example"] } ]
   - id: PERF-1
     definition: "Whether the code has evident performance problems."
     reason: "Evident problems (queries in loops, blocking calls, unbounded reads) have no closed list of signals."
+    sources: [ { files: ["**/*.cs"], around: 'foreach|\.ToList\(|\.Result\b|\.Wait\(|Thread\.Sleep|\.Include\(' } ]
   - id: PERF-2
     definition: "Whether every performance or scale claim is measured or declared as a limit."
     reason: "Claims are written in prose. They have to be found and compared with the evidence."
+    sources: [ { files: ["README.md", "docs/**/*.md"], around: "(?i)fast|scal|performan|latency|throughput|per second|concurrent" } ]
   - id: DEP-1
     definition: "Whether the files found make the environment reproducible: versions pinned, setup complete."
     reason: "The script part collects the files. Whether they are enough is judgement."
+    sources: [ { files: ["**/Dockerfile*", "**/docker-compose*.yml", "**/docker-compose*.yaml", "**/compose*.yml", "**/compose*.yaml", ".devcontainer/devcontainer.json", "scripts/setup.*"] } ]
   - id: DEP-2
     definition: "Whether the configuration is externalized per environment and not written in the code."
     reason: "It needs the use of each setting in the code. Environment files are only one of the signals."
+    sources: [ { files: ["**/appsettings*.json", "**/.env.example"] }, { files: ["**/*.cs"], around: 'Environment\.GetEnvironmentVariable|GetConnectionString|IConfiguration|AddEnvironmentVariables' } ]
   - id: DEP-3
     definition: "Whether logs are structured and a health check is wired and meaningful."
     reason: "The script part collects the signals. Whether they are used is judgement."
+    sources: [ { files: ["**/*.cs"], around: "AddHealthChecks|MapHealthChecks|Serilog|OpenTelemetry|ILogger" } ]

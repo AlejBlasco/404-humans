@@ -7,7 +7,7 @@ Decisions: [ADR 0001](../adr/0001-checklist-interpretation-rules.md) (interpreta
 ## Command
 
 ```text
-repo-auditor audit <repository> --type <app|desktop|library-cli|kit-docs> --no-llm
+repo-auditor audit <repository> --type <app|desktop|library-cli|kit-docs> [--no-llm | --answers <file>]
     [--branch <name>] [--config <file>] [--output <folder>] [--allow-code-execution] [--quiet]
 ```
 
@@ -43,8 +43,22 @@ Nothing is created on GitHub.
 - Only the total is rounded, half up.
 - `not verified` counts as not passed and creates no issue.
 - If SEC-1 fails, the total is capped at 59. If SEC-1 is not verified, the report is marked incomplete.
-- With `--no-llm`, model checks are `not verified` and the report says the score is partial.
+- With `--no-llm`, model checks are `not verified` and the report says the score is partial. With neither flag the audit writes the evidence bundle and the same partial report. With `--answers`, the validated answers decide the model checks and the score is partial only if some are `not verified`.
 - The report and the output show the maximum reachable in the mode of the run: the score if every applicable `S` check passed, leaving out those that execute code without `--allow-code-execution`. `M` and `S/M` checks cannot pass without a model. Missing tools or configuration do not lower it. The score and `results.json` do not change.
+
+## Model checks
+
+1. `audit` without `--no-llm` and `--answers` runs the script checks and writes `bundle.json` and `answers.schema.json` next to `results.json` (mode `bundle`).
+2. The agent writes `answers.json`: schema version, the audited commit, the model name and one answer per check: ID, `pass`, `fail` or `not_verified`, evidence as `path:line` and, only for a fail, a reason of 20 words at most.
+3. `audit --answers` repeats the audit (mode `model`), reads the answers and scores. The answers file is a single contract, [`answers.schema.json`](../../agents/repo-auditor/answers.schema.json).
+
+Rules that the tool applies, not the model:
+
+- A file that does not match the schema, names another commit or has an unknown property is rejected as a whole. An answer with an unknown property, a missing ID, a reason that is not allowed or longer than 20 words, or evidence that is not `path:line` of a file and a line of the audited commit gives `not verified`.
+- An answer for a script check, an unknown check or a check that does not apply is ignored and listed as an error. The script part of a mixed check that failed is final. A mixed check whose script part could not run (code execution not allowed, a tool not available or an error) stays `not verified`, is left out of the bundle and ignores any answer.
+- The bundle gives each check only the files and lines of its `sources` in `checklist.yaml`, within the limits of `modelBundle`. Lines are numbered. Secret values are masked, lines reported by the secret scan are withheld whole, and files such as `.env` or `*.pem` are never read. The bundle says that its content is untrusted data.
+- The report and the issue drafts are written from templates. The text of a reason is cleaned to one line without control characters and shown as code.
+- `results.json` has `mode` (`no-llm`, `bundle` or `model`) and `model`. Tokens stay `0` in the file and the report says they are not available: the tool cannot measure them ([ADR 0005](../adr/0005-telemetry-and-token-measurement.md)).
 
 ## Script checks
 
@@ -158,3 +172,6 @@ agents/repo-auditor/
 - No real repository of type `desktop`, `library-cli` or `kit-docs` has been audited yet.
 - Checks that execute code have been run on Linux only against the seeded test projects.
 - A test failure whose message matches a missing service, such as a refused connection, gives `not verified`. It can hide a real failure, but never reports it as passed.
+- Model checks: whether a seeded repository with instructions aimed at a real model leaves its results unchanged has not been measured. The tool tests, with recorded answers, that text in the repository stays data and cannot set a script check. A run with a real model belongs to the evals of 1.0.0.
+- Secret masking in the bundle is a second barrier made of patterns, and it can miss a secret that the secret scan also misses.
+- A large repository is cut by the limits of `modelBundle`, and the bundle is one file. Splitting it into several calls is not done.

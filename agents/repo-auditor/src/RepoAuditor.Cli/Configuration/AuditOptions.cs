@@ -9,14 +9,25 @@ public sealed record AuditOptions(
     string? ConfigurationFile,
     string? Output,
     bool AllowCodeExecution,
-    bool Quiet = false)
+    bool Quiet = false,
+    bool NoModel = false,
+    string? AnswersFile = null)
 {
+    public const string NoModelMode = "no-llm";
+    public const string BundleMode = "bundle";
+    public const string ModelMode = "model";
+
+    /// <summary>no-llm without a model; model with answers; bundle to write the evidence for a model.</summary>
+    public string Mode => NoModel ? NoModelMode : AnswersFile is null ? BundleMode : ModelMode;
+
     public const string Usage = """
-        repo-auditor audit <repository> --type <type> --no-llm [options]
+        repo-auditor audit <repository> --type <type> [--no-llm | --answers <file>] [options]
 
           <repository>              Local path or URL that git can clone.
           --type <type>             Repository type, confirmed by you: app, desktop, library-cli or kit-docs.
-          --no-llm                  Run without a model. Required in this version.
+          --no-llm                  Run without a model: script checks only, partial score.
+          --answers <file>          Answers of a model to the evidence bundle, as answers.json. Without --no-llm
+                                    and without --answers, the audit writes the evidence bundle for a model.
           --branch <name>           Branch to audit. Default: the default branch.
           --config <file>           Auditor configuration, outside the audited repository.
           --output <folder>         Output folder, outside the audited repository.
@@ -35,7 +46,7 @@ public sealed record AuditOptions(
             throw new UsageException("The only command is 'audit'.");
         }
 
-        string? repository = null, type = null, branch = null, configuration = null, output = null;
+        string? repository = null, type = null, branch = null, configuration = null, output = null, answers = null;
         bool noModel = false, allowCodeExecution = false, quiet = false;
 
         for (var i = 1; i < arguments.Count; i++)
@@ -51,6 +62,7 @@ public sealed record AuditOptions(
                 case "--branch": branch = Value(); break;
                 case "--config": configuration = Value(); break;
                 case "--output": output = Value(); break;
+                case "--answers": answers = Value(); break;
                 case "--no-llm": noModel = true; break;
                 case "--allow-code-execution": allowCodeExecution = true; break;
                 case "--quiet": quiet = true; break;
@@ -76,11 +88,11 @@ public sealed record AuditOptions(
             throw new UsageException($"--type is required and must be one of: {string.Join(", ", allowedTypes)}.");
         }
 
-        if (!noModel)
+        if (noModel && answers is not null)
         {
-            throw new UsageException("--no-llm is required: model checks arrive in 1.0.0.");
+            throw new UsageException("--no-llm and --answers cannot be used together.");
         }
 
-        return new AuditOptions(repository, type, branch, configuration, output, allowCodeExecution, quiet);
+        return new AuditOptions(repository, type, branch, configuration, output, allowCodeExecution, quiet, noModel, answers);
     }
 }

@@ -20,6 +20,8 @@ public sealed class ChecklistDefinition
 
     public List<ModelPart> ModelParts { get; set; } = [];
 
+    public ModelBundleSettings ModelBundle { get; set; } = new();
+
     public ModelPart ModelPart(string id) =>
         ModelParts.SingleOrDefault(p => p.Id == id)
             ?? throw new ChecklistException($"{id}: the check has no model part in the checklist.");
@@ -33,6 +35,8 @@ public sealed class ModelPart
     public string Definition { get; set; } = "";
 
     public string Reason { get; set; } = "";
+
+    public List<ModelSource> Sources { get; set; } = [];
 }
 
 public sealed class ExecutionSettings
@@ -114,3 +118,24 @@ public sealed class IssueTemplate
 }
 
 public sealed class ChecklistException(string message) : Exception(message);
+
+/// <summary>Files that hold the evidence for a check. With <c>around</c>, only the lines that match it and their context.</summary>
+public sealed class ModelSource
+{
+    public List<string> Files { get; set; } = [];
+
+    public string? Around { get; set; }
+}
+
+public sealed class ModelBundleSettings
+{
+    public int MaximumTreeFiles { get; set; }
+
+    public int MaximumFilesPerCheck { get; set; }
+
+    public int MaximumLinesPerFile { get; set; }
+
+    public int ContextLines { get; set; }
+
+    public List<string> WithheldFiles { get; set; } = [];
+}

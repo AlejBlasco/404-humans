@@ -22,8 +22,26 @@ public static class ReportWriter
         Line($"- Branch and commit: {Markup.Code(results.Branch)} at {Markup.Code(results.Commit)}");
         Line($"- Type: {results.Type}");
         var mode = results.AllowCodeExecution ? "no model, with code execution" : "no model, no code execution";
-        Line($"- **Score: {results.Score.Total}/100, partial:** no model was used, so model checks count as not passed. "
-            + $"The maximum reachable in this mode ({mode}) is {results.ReachableScore(checklist)}/100.");
+        if (results.Mode == "model")
+        {
+            Line($"- Model: {Markup.Code(results.Model ?? "")}. Its answers were validated by the tool and it could not change script checks.");
+        }
+
+        if (results.Mode == "model" && !results.Partial)
+        {
+            Line($"- **Score: {results.Score.Total}/100.**");
+        }
+        else
+        {
+            var why = results.Mode switch
+            {
+                "model" => "the model left some of its checks not verified, which count as not passed.",
+                "bundle" => "the answers of a model are missing, so model checks count as not passed. Answer the evidence bundle and run the audit again with --answers.",
+                _ => "no model was used, so model checks count as not passed.",
+            };
+            Line($"- **Score: {results.Score.Total}/100, partial:** {why} "
+                + $"The maximum reachable in this mode ({mode}) is {results.ReachableScore(checklist)}/100.");
+        }
         if (results.Incomplete)
         {
             Line($"- **Incomplete:** {checklist.SecretScanCheck} (secret scan) could not be verified.");
@@ -120,7 +138,7 @@ public static class ReportWriter
         Line("## Consumption");
         Line();
         Line($"- Duration: {results.DurationSeconds.ToString("0.#", CultureInfo.InvariantCulture)} seconds");
-        Line($"- Model tokens: {results.Tokens.Total}");
+        Line(results.Mode == "model" ? "- Model tokens: not available. The tool does not measure them." : $"- Model tokens: {results.Tokens.Total}");
         Line($"- Checklist version: {results.ChecklistVersion}");
         Line($"- Operating system: {Markup.Code(results.OperatingSystem)}");
         foreach (var tool in results.Tools)
