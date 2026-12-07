@@ -18,7 +18,7 @@ Agents that let scripts decide everything a script can decide, and keep the mode
 
 | Agent | What it does |
 |---|---|
-| [repo-auditor](agents/repo-auditor/README.md) | Audits a repository against a fixed checklist. Release 0.1.2 runs without a model, so its score is partial |
+| [repo-auditor](agents/repo-auditor/README.md) | Audits a repository against a fixed checklist. Release 0.2.0 runs without a model, so its score is partial |
 
 ## Status
 
@@ -37,7 +37,7 @@ Install from a checkout of this repository:
 ```bash
 cd agents/repo-auditor
 dotnet pack src/RepoAuditor.Cli --configuration Release --output packages
-dotnet tool install --global repo-auditor --version 0.1.2 --add-source packages
+dotnet tool install --global repo-auditor --version 0.2.0 --add-source packages
 ```
 
 Audit a repository:

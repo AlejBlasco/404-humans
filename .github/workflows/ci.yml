@@ -30,7 +30,7 @@ jobs:
       - name: Pack and install from a local folder
         run: |
           dotnet pack src/RepoAuditor.Cli --configuration Release --output "$RUNNER_TEMP/packages"
-          dotnet tool install repo-auditor --version 0.1.2 --tool-path "$RUNNER_TEMP/tool" --add-source "$RUNNER_TEMP/packages"
+          dotnet tool install repo-auditor --version 0.2.0 --tool-path "$RUNNER_TEMP/tool" --add-source "$RUNNER_TEMP/packages"
           "$RUNNER_TEMP/tool/repo-auditor" --help
 
   links:

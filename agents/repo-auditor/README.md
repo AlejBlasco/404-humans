@@ -6,7 +6,7 @@ Reviewing a repository by hand takes hours, and two reviews of the same commit r
 
 ## Solution
 
-A command line tool that audits a repository against a fixed [checklist](checklist.yaml) of 36 checks. Release 0.1.2 runs without a model: scripts decide 19 checks and part of 5 more, and the other 12 are reported as `not verified`. The score is therefore **partial**, and the report and the output show next to it the maximum reachable in the mode of the run.
+A command line tool that audits a repository against a fixed [checklist](checklist.yaml) of 36 checks. Release 0.2.0 runs without a model: scripts decide 19 checks and part of 5 more, and the other 12 are reported as `not verified`. The score is therefore **partial**, and the report and the output show next to it the maximum reachable in the mode of the run.
 
 Each run writes:
 
@@ -49,7 +49,7 @@ Pack and install from a local folder, from `agents/repo-auditor`:
 
 ```bash
 dotnet pack src/RepoAuditor.Cli --configuration Release --output packages
-dotnet tool install --global repo-auditor --version 0.1.2 --add-source packages
+dotnet tool install --global repo-auditor --version 0.2.0 --add-source packages
 ```
 
 Audit a repository:
