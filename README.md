@@ -20,6 +20,14 @@ Agents that let scripts decide everything a script can decide, and keep the mode
 |---|---|
 | [repo-auditor](agents/repo-auditor/README.md) | Audits a repository against a fixed checklist. Release 0.1.2 runs without a model, so its score is partial |
 
+## Status
+
+repo-auditor runs without a model, so **its score is partial**: checks that need judgement are reported as `not verified` and count as not passed. **The evals and the self-audit are still pending** ([milestone 1.0.0](docs/milestones/1.0.0.md)): there is no measurement yet of how often the agent misses or invents a finding.
+
+## Sample report
+
+[An audit of this repository](docs/sample-report.md) at commit `44abe11`, before it had a license, without a model and without code execution. The secret scan could not run on that machine, so the report is marked incomplete.
+
 ## Quick start: repo-auditor
 
 Requirements: .NET 10 SDK, `git`, `gitleaks` or a running Docker, and GitHub CLI signed in.
@@ -38,6 +46,8 @@ Audit a repository:
 repo-auditor audit https://github.com/owner/name --type app --no-llm
 ```
 
+> **Warning:** `--allow-code-execution` runs the audited code on your machine, without isolation. Use it only on your own repositories.
+
 Options, configuration, what happens when a tool is missing and limitations are in the [agent README](agents/repo-auditor/README.md).
 
 ## Architecture
@@ -53,3 +63,7 @@ Decisions are recorded as [ADRs](docs/adr/). To understand repo-auditor, start w
 ## Limitations
 
 repo-auditor gives a partial score without a model, covers only .NET and documentation repositories, and runs the audited code without isolation when code execution is allowed. The full list is in its [known limitations](docs/design/repo-auditor.md#known-limitations).
+
+## License
+
+[MIT](LICENSE).
