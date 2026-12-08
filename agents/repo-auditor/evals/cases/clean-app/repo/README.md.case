@@ -1,0 +1,21 @@
+# Sample catalogue
+
+Sample catalogue is a small product catalogue service. It lets shop staff list products and look them up by name, so they stop sharing a spreadsheet. It is written in C# on .NET 10 and keeps its data in memory.
+
+## Architecture
+
+The solution has two layers. `Catalogue.Core` holds the rules and `Catalogue.Api` exposes them over HTTP. The API references the core, never the other way round. See [the decision record](docs/adr/0001-use-two-layers.md).
+
+## Usage
+
+```bash
+dotnet run --project src/Catalogue.Api
+```
+
+## Examples
+
+Open `http://localhost:5000/products/tea` in a browser to look up a product.
+
+## Limitations
+
+See [LIMITATIONS.md](LIMITATIONS.md).

@@ -27,6 +27,8 @@ jobs:
       - run: dotnet build RepoAuditor.slnx --configuration Release
       # The secret scan tests run gitleaks in a container, from the image pinned in checklist.yaml.
       - run: dotnet test RepoAuditor.slnx --configuration Release --no-build
+      - name: Run the evals of the script checks
+        run: dotnet run --project evals/RepoAuditor.Evals --configuration Release --no-build -- run --strict --output "$RUNNER_TEMP/evals"
       - name: Pack and install from a local folder
         run: |
           dotnet pack src/RepoAuditor.Cli --configuration Release --output "$RUNNER_TEMP/packages"

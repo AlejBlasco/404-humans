@@ -1,0 +1,23 @@
+# ADR 0001: Use two layers
+
+- **Status:** Accepted
+
+## Context
+
+Staff need to look up products, and the rules should be testable without a web server.
+
+## Options considered
+
+### Option A: one project
+
+- **Pros:** the least code.
+- **Cons:** rules and HTTP are mixed, so tests need a server.
+
+### Option B: a core project and an API project
+
+- **Pros:** the rules are tested alone.
+- **Cons:** one more project.
+
+## Decision
+
+We will use option B.

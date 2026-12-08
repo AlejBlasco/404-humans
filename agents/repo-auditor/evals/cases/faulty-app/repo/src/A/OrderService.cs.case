@@ -1,0 +1,31 @@
+namespace A;
+
+public class OrderService(ILogger<OrderService> logger, Database db)
+{
+    public void Close()
+    {
+        try { Flush(); } catch { }
+    }
+
+    public IEnumerable<string> Names(IEnumerable<int> ids)
+    {
+        foreach (var id in ids)
+        {
+            yield return db.Query($"SELECT name FROM customers WHERE id = {id}");
+        }
+    }
+
+    public void Login(string user, string password)
+    {
+        logger.LogInformation("login {User} with password {Password}", user, password);
+    }
+
+    // var total = 0;
+    // foreach (var item in items)
+    // {
+    //     total += item;
+    // }
+
+    // TODO: remove this class
+    private void Flush() { }
+}

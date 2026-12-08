@@ -27,6 +27,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\RepoAuditor.Cli\RepoAuditor.Cli.csproj" />
+    <ProjectReference Include="..\..\evals\RepoAuditor.Evals\RepoAuditor.Evals.csproj" />
   </ItemGroup>
 
 </Project>

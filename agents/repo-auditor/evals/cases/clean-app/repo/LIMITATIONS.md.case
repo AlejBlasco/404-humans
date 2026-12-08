@@ -1,0 +1,4 @@
+# Limitations
+
+- Data is kept in memory and is lost when the service stops.
+- There is no authentication: run it only on a trusted network.

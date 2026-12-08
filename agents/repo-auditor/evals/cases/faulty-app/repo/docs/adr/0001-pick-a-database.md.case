@@ -1,0 +1,11 @@
+# ADR 0001: Pick a database
+
+- **Status:** Accepted
+
+## Context
+
+We need to store orders.
+
+## Decision
+
+We will use the first database we found.

@@ -161,6 +161,10 @@ agents/repo-auditor/
 - [1.0.0](../milestones/1.0.0.md): model checks and answer validation, the `SKILL.md` skill, install scripts, evals with their token counts and the self-audit.
 - Without a milestone: isolated execution and telemetry.
 
+## Evals
+
+The evals live in `agents/repo-auditor/evals` and are described in [its README](../../agents/repo-auditor/evals/README.md): synthetic repositories with seeded faults and the result expected for every check, a harness that compares script checks exactly (run by the hosted pipeline) and scores recorded model runs, and the metrics. A change of checklist, prompt, skill, bundle or model needs the evals to be run again.
+
 ## Known limitations
 
 - With `--allow-code-execution`, building and testing runs the audited code without isolation. The flag is off by default and is only for the maintainer's own repositories. Isolation is not planned in a milestone yet.

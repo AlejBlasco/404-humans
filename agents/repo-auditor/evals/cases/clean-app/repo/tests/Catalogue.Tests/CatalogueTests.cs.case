@@ -1,0 +1,22 @@
+using Catalogue.Core;
+using Xunit;
+
+public class CatalogueTests
+{
+    [Fact]
+    public void Finds_a_product_by_name_ignoring_case()
+    {
+        var catalogue = new Catalogue.Core.Catalogue();
+        catalogue.Add(new Product("Tea", 2.5m));
+
+        Assert.Equal(2.5m, catalogue.Find("tea")?.Price);
+    }
+
+    [Fact]
+    public void Rejects_a_product_without_a_name() =>
+        Assert.Throws<ArgumentException>(() => new Catalogue.Core.Catalogue().Add(new Product(" ", 1m)));
+
+    [Fact]
+    public void Returns_nothing_for_an_unknown_product() =>
+        Assert.Null(new Catalogue.Core.Catalogue().Find("coffee"));
+}

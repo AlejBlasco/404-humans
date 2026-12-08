@@ -1,0 +1,4 @@
+{
+  "AllowedHosts": "*",
+  "Storage": { "AccessKey": "{{SEEDED_KEY}}" }
+}

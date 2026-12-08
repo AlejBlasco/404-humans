@@ -1,0 +1,8 @@
+namespace A;
+
+[ApiController]
+public class OrdersController(Database db) : ControllerBase
+{
+    [HttpDelete("orders/{id}")]
+    public void Delete(string id) => db.Execute($"DELETE FROM orders WHERE id = {id}");
+}

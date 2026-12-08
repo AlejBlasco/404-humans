@@ -1,0 +1,20 @@
+namespace Catalogue.Core;
+
+public sealed record Product(string Name, decimal Price);
+
+public sealed class Catalogue
+{
+    private readonly Dictionary<string, Product> _products = new(StringComparer.OrdinalIgnoreCase);
+
+    public void Add(Product product)
+    {
+        if (string.IsNullOrWhiteSpace(product.Name))
+        {
+            throw new ArgumentException("A product needs a name.", nameof(product));
+        }
+
+        _products[product.Name] = product;
+    }
+
+    public Product? Find(string name) => _products.GetValueOrDefault(name);
+}
