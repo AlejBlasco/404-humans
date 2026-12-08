@@ -45,9 +45,13 @@ if (-not $SkipTool) {
         $Source = Join-Path ([IO.Path]::GetTempPath()) ("repo-auditor-" + [Guid]::NewGuid().ToString('N'))
         Invoke-Step 'dotnet' @('pack', (Join-Path $PSScriptRoot 'src/RepoAuditor.Cli'), '--configuration', 'Release', '--output', $Source)
     }
-    $toolArguments = @('tool', 'update', 'repo-auditor', '--add-source', $Source)
-    if ($ToolPath) { $toolArguments += @('--tool-path', $ToolPath) } else { $toolArguments += '--global' }
-    Invoke-Step 'dotnet' $toolArguments
+    # @() keeps a single argument as a list: splatting a string would pass one letter at a time.
+    $location = @(if ($ToolPath) { '--tool-path', $ToolPath } else { '--global' })
+    # `dotnet tool update` keeps the installed files when the version does not change, so remove them first.
+    if ((& dotnet tool list @location) -match '^repo-auditor\s') {
+        Invoke-Step 'dotnet' (@('tool', 'uninstall', 'repo-auditor') + $location)
+    }
+    Invoke-Step 'dotnet' (@('tool', 'install', 'repo-auditor', '--add-source', $Source) + $location)
 }
 
 $folders = @()

@@ -51,13 +51,17 @@ if [[ $skip_tool -eq 0 ]]; then
     if [[ $dry_run -eq 1 ]]; then source_folder="<temporary folder>"; else source_folder="$(mktemp -d)"; fi
     run dotnet pack "$here/src/RepoAuditor.Cli" --configuration Release --output "$source_folder"
   fi
-  tool_arguments=(--add-source "$source_folder")
   if [[ -n "$tool_path" ]]; then
-    tool_arguments+=(--tool-path "$tool_path")
+    location=(--tool-path "$tool_path")
   else
-    tool_arguments+=(--global)
+    location=(--global)
   fi
-  run dotnet tool update repo-auditor "${tool_arguments[@]}"
+  # `dotnet tool update` keeps the installed files when the version does not change, so remove them first.
+  installed="$(dotnet tool list "${location[@]}" 2>/dev/null || true)"
+  if grep -q '^repo-auditor ' <<<"$installed"; then
+    run dotnet tool uninstall repo-auditor "${location[@]}"
+  fi
+  run dotnet tool install repo-auditor --add-source "$source_folder" "${location[@]}"
 fi
 
 folders=()

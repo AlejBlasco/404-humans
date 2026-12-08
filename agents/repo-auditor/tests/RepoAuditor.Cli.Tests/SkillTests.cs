@@ -96,7 +96,8 @@ public partial class SkillTests
     {
         var text = Read(script);
 
-        Assert.Contains(script == "install.sh" ? "dotnet tool update" : "'tool', 'update'", text);
+        Assert.Contains(script == "install.sh" ? "dotnet tool install" : "'tool', 'install'", text);
+        Assert.Contains(script == "install.sh" ? "dotnet tool uninstall" : "'tool', 'uninstall'", text);
         Assert.Contains("skill-targets.txt", text);
         Assert.DoesNotContain(".claude", text);
         Assert.DoesNotContain("marketplace", text.Replace("No marketplace", ""), StringComparison.OrdinalIgnoreCase);

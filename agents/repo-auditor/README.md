@@ -89,7 +89,7 @@ An answer that does not match the schema, or cites a file or line that is not in
 
 ### Skill and install scripts
 
-From a clone of the repository, `install.sh` (Linux and macOS) or `install.ps1` (Windows) installs the tool with `dotnet tool update` and copies [`skill/SKILL.md`](skill/SKILL.md) to the skills folder of each supported agent tool. No marketplace and no vendor command is used.
+From a clone of the repository, `install.sh` (Linux and macOS) or `install.ps1` (Windows) installs the tool with `dotnet tool`, replacing an installed one even when the version is the same, and copies [`skill/SKILL.md`](skill/SKILL.md) to the skills folder of each supported agent tool. No marketplace and no vendor command is used.
 
 ```bash
 bash install.sh              # Linux and macOS

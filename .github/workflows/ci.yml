@@ -70,6 +70,11 @@ jobs:
           bash install.sh --home "$RUNNER_TEMP/sh-home" --tool-path "$RUNNER_TEMP/sh-tool"
           test -f "$RUNNER_TEMP/sh-home/.claude/skills/repo-auditor/SKILL.md"
           "$RUNNER_TEMP/sh-tool/repo-auditor" --help
+          # A second install replaces the tool, even with the same version.
+          dll="$(find "$RUNNER_TEMP/sh-tool/.store" -name repo-auditor.dll)"
+          echo stale >> "$dll"
+          bash install.sh --home "$RUNNER_TEMP/sh-home" --tool-path "$RUNNER_TEMP/sh-tool"
+          if tail -c 6 "$dll" | grep -q stale; then echo "The old tool was kept." >&2; exit 1; fi
       - name: install.ps1
         shell: pwsh
         run: |
@@ -78,3 +83,11 @@ jobs:
           ./install.ps1 -HomeFolder "$env:RUNNER_TEMP/ps-home" -ToolPath "$env:RUNNER_TEMP/ps-tool"
           if (-not (Test-Path "$env:RUNNER_TEMP/ps-home/.claude/skills/repo-auditor/SKILL.md")) { throw 'The skill was not copied.' }
           & "$env:RUNNER_TEMP/ps-tool/repo-auditor" --help
+          $dll = (Get-ChildItem "$env:RUNNER_TEMP/ps-tool/.store" -Recurse -Filter repo-auditor.dll).FullName
+          Add-Content -LiteralPath $dll -Value 'stale'
+          ./install.ps1 -HomeFolder "$env:RUNNER_TEMP/ps-home" -ToolPath "$env:RUNNER_TEMP/ps-tool"
+          if ((Get-Content -LiteralPath $dll -Tail 1) -eq 'stale') { throw 'The old tool was kept.' }
+          # Without -ToolPath the install is global. Twice, to cover a first install and a replacement.
+          ./install.ps1 -HomeFolder "$env:RUNNER_TEMP/ps-home"
+          ./install.ps1 -HomeFolder "$env:RUNNER_TEMP/ps-home"
+          if ($LASTEXITCODE -ne 0) { throw 'The global install failed.' }
