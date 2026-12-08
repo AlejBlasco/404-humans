@@ -25,10 +25,14 @@ Each run writes:
 ```text
 checklist.yaml        rules, weights, closed lists and issue texts, as data
 src/RepoAuditor.Cli/
+  Configuration/      command options and the auditor configuration
+  Checklist/          loading of checklist.yaml
   Tools/              the only code that starts processes or reaches the network
   Checks/             one class per check, all returning the same result type
+  Model/              the evidence bundle for a model and the validation of its answers
   Scoring/            the score
   Reporting/          results.json, report.md and issue drafts
+evals/                synthetic cases and their metrics
 ```
 
 The repository is cloned from scratch: a mirror with every ref for the history checks, and a working copy for the file checks. See the [design](../../docs/design/repo-auditor.md) and the [decision records](../../docs/adr/).

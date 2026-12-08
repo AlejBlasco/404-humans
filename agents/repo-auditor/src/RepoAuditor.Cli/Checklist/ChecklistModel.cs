@@ -126,6 +126,9 @@ public sealed class ModelSource
 
     public string? Around { get; set; }
 
+    /// <summary>Lines of each file of this source, in place of the limit of the bundle.</summary>
+    public int? MaximumLines { get; set; }
+
     /// <summary>Only the C# files whose types no other code or configuration file names.</summary>
     public bool Unreferenced { get; set; }
 }

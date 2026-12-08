@@ -110,20 +110,20 @@ public static partial class EvidenceBundle
     private static (List<object> Files, int Omitted) Files(
         ModelPart part, RepositorySnapshot snapshot, ModelBundleSettings settings, HashSet<string> withheld, HashSet<string> secretLines, Lazy<HashSet<string>> unreferenced)
     {
-        var chosen = new List<(string Path, Regex? Around)>();
+        var chosen = new List<(string Path, Regex? Around, int MaximumLines)>();
         foreach (var source in part.Sources)
         {
             var around = source.Around is null ? null : new Regex(source.Around, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
             foreach (var file in snapshot.Matching(source.Files).Where(f => !withheld.Contains(f) && chosen.All(c => c.Path != f) && (!source.Unreferenced || unreferenced.Value.Contains(f))))
             {
-                chosen.Add((file, around));
+                chosen.Add((file, around, source.MaximumLines ?? settings.MaximumLinesPerFile));
             }
         }
 
         var files = new List<object>();
         var omitted = 0;
         var lines = 0;
-        foreach (var (path, around) in chosen)
+        foreach (var (path, around, maximumLines) in chosen)
         {
             var text = snapshot.ReadText(path);
             if (SecretGuard.IsBinary(text))
@@ -131,7 +131,7 @@ public static partial class EvidenceBundle
                 continue;
             }
 
-            var (excerpt, truncated) = Excerpt(path, text.ReplaceLineEndings("\n").Split('\n'), around, settings, secretLines);
+            var (excerpt, truncated) = Excerpt(path, text.ReplaceLineEndings("\n").Split('\n'), around, maximumLines, settings, secretLines);
             if (excerpt.Length == 0)
             {
                 continue;
@@ -189,7 +189,7 @@ public static partial class EvidenceBundle
     private static partial Regex TypeDeclaration();
 
     private static (string Text, bool Truncated) Excerpt(
-        string path, string[] lines, Regex? around, ModelBundleSettings settings, HashSet<string> secretLines)
+        string path, string[] lines, Regex? around, int maximumLines, ModelBundleSettings settings, HashSet<string> secretLines)
     {
         var shown = new SortedSet<int>();
         if (around is null)
@@ -212,7 +212,7 @@ public static partial class EvidenceBundle
         var previous = -2;
         foreach (var index in shown)
         {
-            if (count == settings.MaximumLinesPerFile)
+            if (count == maximumLines)
             {
                 return (text.ToString().TrimEnd('\n'), true);
             }

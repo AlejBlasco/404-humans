@@ -145,3 +145,35 @@ public class SecretScanTests
         Assert.Contains("Neither gitleaks nor a running Docker", exception.Message);
     }
 }
+
+public sealed class SecretScanContainerTests : IDisposable
+{
+    private readonly TempFolder _workspace = new();
+
+    public void Dispose() => _workspace.Dispose();
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    public void A_container_that_cannot_be_removed_is_named_in_the_reason(int removeExitCode, bool named)
+    {
+        var client = new GitleaksClient(new SlowScanner(removeExitCode));
+
+        var exception = Assert.Throws<ToolUnavailableException>(() => client.Scan(_workspace.Path, _workspace.Path, "image"));
+
+        Assert.StartsWith("too slow", exception.Message);
+        Assert.Equal(named, exception.Message.Contains("may still be running"));
+    }
+
+    private sealed class SlowScanner(int removeExitCode) : IProcessRunner
+    {
+        public ProcessResult Run(string tool, IReadOnlyList<string> arguments, string? workingDirectory = null) =>
+            (tool, arguments[0]) switch
+            {
+                ("docker", "version") => new(0, "", ""),
+                ("docker", "run") => throw new ToolUnavailableException("too slow"),
+                ("docker", "rm") => new(removeExitCode, "", ""),
+                _ => throw new ToolUnavailableException("not installed"),
+            };
+    }
+}

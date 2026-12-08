@@ -544,7 +544,7 @@ modelParts:
   - id: DOC-3
     definition: "Whether the configuration the project needs is documented."
     reason: "What is required depends on how the code uses its settings. Matching keys to prose is fragile."
-    sources: [ { files: ["README.md"] }, { files: ["**/appsettings*.json", "**/.env.example"] } ]
+    sources: [ { files: ["**/README.md"], maximumLines: 400 }, { files: ["**/appsettings*.json", "**/.env.example"] }, { files: ["**/*.cs"], around: 'Environment\.GetEnvironmentVariable|GetConnectionString|IConfiguration|AddEnvironmentVariables' } ]
   - id: PERF-1
     definition: "Whether the code has evident performance problems."
     reason: "Evident problems (queries in loops, blocking calls, unbounded reads) have no closed list of signals."

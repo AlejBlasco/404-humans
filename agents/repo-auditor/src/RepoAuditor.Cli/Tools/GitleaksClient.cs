@@ -62,23 +62,28 @@ public sealed partial class GitleaksClient(IProcessRunner runner)
         {
             return ($"container {image}", runner.Run("docker", arguments));
         }
-        catch (ToolUnavailableException)
+        catch (ToolUnavailableException exception)
         {
             // Stopping the docker command does not stop the container.
-            Remove(name);
-            throw;
+            if (Remove(name))
+            {
+                throw;
+            }
+
+            throw new ToolUnavailableException($"{exception.Message} The container {name} may still be running.");
         }
     }
 
-    private void Remove(string container)
+    private bool Remove(string container)
     {
         try
         {
-            runner.Run("docker", ["rm", "--force", container]);
+            return runner.Run("docker", ["rm", "--force", container]).ExitCode == 0;
         }
         catch (ToolUnavailableException)
         {
-            // The reason that matters is why the scan did not finish.
+            // The caller reports it next to why the scan did not finish.
+            return false;
         }
     }
 

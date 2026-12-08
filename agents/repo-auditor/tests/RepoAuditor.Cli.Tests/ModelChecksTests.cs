@@ -337,6 +337,18 @@ public class EvidenceBundleTests
     }
 
     [Fact]
+    public void DOC3_receives_the_whole_readme_of_each_component()
+    {
+        var lines = Fixtures.Checklist.ModelBundle.MaximumLinesPerFile + 30;
+        var readme = string.Concat(Enumerable.Range(1, lines).Select(n => $"line {n}\n"));
+
+        var files = Check(Build([("tools/app/README.md", readme)]), "DOC-3")["files"]!;
+
+        Assert.False((bool)files[0]!["truncated"]!);
+        Assert.Contains($"{lines}: line {lines}", (string)files[0]!["text"]!);
+    }
+
+    [Fact]
     public void A_mixed_check_that_failed_in_its_script_part_is_not_asked()
     {
         using var folder = new TempFolder();
