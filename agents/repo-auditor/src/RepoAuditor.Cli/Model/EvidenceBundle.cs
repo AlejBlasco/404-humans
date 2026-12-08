@@ -110,20 +110,20 @@ public static partial class EvidenceBundle
     private static (List<object> Files, int Omitted) Files(
         ModelPart part, RepositorySnapshot snapshot, ModelBundleSettings settings, HashSet<string> withheld, HashSet<string> secretLines, Lazy<HashSet<string>> unreferenced)
     {
-        var chosen = new List<(string Path, Regex? Around, int MaximumLines)>();
+        var chosen = new List<(string Path, Regex? Around, int MaximumLines, int ContextLines)>();
         foreach (var source in part.Sources)
         {
             var around = source.Around is null ? null : new Regex(source.Around, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
             foreach (var file in snapshot.Matching(source.Files).Where(f => !withheld.Contains(f) && chosen.All(c => c.Path != f) && (!source.Unreferenced || unreferenced.Value.Contains(f))))
             {
-                chosen.Add((file, around, source.MaximumLines ?? settings.MaximumLinesPerFile));
+                chosen.Add((file, around, source.MaximumLines ?? settings.MaximumLinesPerFile, source.ContextLines ?? settings.ContextLines));
             }
         }
 
         var files = new List<object>();
         var omitted = 0;
         var lines = 0;
-        foreach (var (path, around, maximumLines) in chosen)
+        foreach (var (path, around, maximumLines, contextLines) in chosen)
         {
             var text = snapshot.ReadText(path);
             if (SecretGuard.IsBinary(text))
@@ -131,7 +131,7 @@ public static partial class EvidenceBundle
                 continue;
             }
 
-            var (excerpt, truncated) = Excerpt(path, text.ReplaceLineEndings("\n").Split('\n'), around, maximumLines, settings, secretLines);
+            var (excerpt, truncated) = Excerpt(path, text.ReplaceLineEndings("\n").Split('\n'), around, maximumLines, contextLines, secretLines);
             if (excerpt.Length == 0)
             {
                 continue;
@@ -189,7 +189,7 @@ public static partial class EvidenceBundle
     private static partial Regex TypeDeclaration();
 
     private static (string Text, bool Truncated) Excerpt(
-        string path, string[] lines, Regex? around, int maximumLines, ModelBundleSettings settings, HashSet<string> secretLines)
+        string path, string[] lines, Regex? around, int maximumLines, int contextLines, HashSet<string> secretLines)
     {
         var shown = new SortedSet<int>();
         if (around is null)
@@ -202,7 +202,8 @@ public static partial class EvidenceBundle
             {
                 if (Matches(around, lines[i]))
                 {
-                    shown.UnionWith(Enumerable.Range(Math.Max(0, i - settings.ContextLines), Math.Min(lines.Length, i + settings.ContextLines + 1) - Math.Max(0, i - settings.ContextLines)));
+                    var first = Math.Max(0, i - contextLines);
+                    shown.UnionWith(Enumerable.Range(first, Math.Min(lines.Length, i + contextLines + 1) - first));
                 }
             }
         }

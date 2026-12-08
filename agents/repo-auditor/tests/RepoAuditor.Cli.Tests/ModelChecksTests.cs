@@ -349,6 +349,18 @@ public class EvidenceBundleTests
     }
 
     [Fact]
+    public void SEC4_shows_fifteen_lines_around_each_write()
+    {
+        var code = string.Concat(Enumerable.Range(1, 60).Select(n => n == 30 ? "output.WriteLine(token);\n" : $"var a{n} = {n};\n"));
+
+        var text = (string)Check(Build([("src/Report.cs", code)]), "SEC-4")["files"]![0]!["text"]!;
+
+        var lines = text.Split('\n');
+        Assert.StartsWith("15: ", lines[0]);
+        Assert.StartsWith("45: ", lines[^1]);
+    }
+
+    [Fact]
     public void A_mixed_check_that_failed_in_its_script_part_is_not_asked()
     {
         using var folder = new TempFolder();

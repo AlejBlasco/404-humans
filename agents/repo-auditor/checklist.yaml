@@ -40,7 +40,7 @@ modelBundle:
   maximumFilesPerCheck: 80
   maximumLinesPerFile: 120
   # The lines of all the files of one check. It bounds the tokens that a check can cost.
-  maximumLinesPerCheck: 1500
+  maximumLinesPerCheck: 2000
   contextLines: 2
   # Files whose content is never given to the model.
   withheldFiles: ["**/.env", "**/.env.local", "**/.env.development", "**/.env.production", "**/*.pem", "**/*.pfx", "**/*.key", "**/*.p12", "**/secrets.json", "**/id_rsa*", "**/.gitleaksignore"]
@@ -528,7 +528,7 @@ modelParts:
   - id: SEC-4
     definition: "Whether the default configuration is secure and the logs hold no sensitive data."
     reason: "Secure by default and sensitive data are about meaning. Patterns of keys and values give too many false results."
-    sources: [ { files: ["**/appsettings*.json", "**/launchSettings.json", "**/web.config", "**/app.config", "**/.env.example"] }, { files: ["**/Program.cs"] }, { files: ["**/*.cs"], around: 'Log(Trace|Information|Debug|Warning|Error|Critical)?\(|logger\.|\.WriteLine\(|GetEnvironmentVariable|ServerCertificate|UseDeveloperExceptionPage|AllowAnyOrigin|UseHttpsRedirection' } ]
+    sources: [ { files: ["**/appsettings*.json", "**/launchSettings.json", "**/web.config", "**/app.config", "**/.env.example"] }, { files: ["**/Program.cs"] }, { files: ["**/*.cs"], around: 'Log(Trace|Information|Debug|Warning|Error|Critical)?\(|logger\.|\.WriteLine\(|GetEnvironmentVariable|ServerCertificate|UseDeveloperExceptionPage|AllowAnyOrigin|UseHttpsRedirection', contextLines: 15 } ]
   - id: SEC-5
     definition: "Whether the entry points check authorization and validate their input."
     reason: "Entry points and their checks follow the framework and the style of each project."
