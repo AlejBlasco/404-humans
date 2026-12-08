@@ -15,7 +15,7 @@ public interface IProcessRunner
     ProcessResult Run(string tool, IReadOnlyList<string> arguments, string? workingDirectory = null);
 }
 
-public sealed class ProcessRunner(TimeSpan limit) : IProcessRunner
+public sealed class ProcessRunner(TimeSpan limit, IReadOnlyDictionary<string, string>? environment = null) : IProcessRunner
 {
     /// <summary>No process may take longer: a check that needs one that does is not verified.</summary>
     public static readonly TimeSpan DefaultLimit = TimeSpan.FromMinutes(30);
@@ -50,6 +50,11 @@ public sealed class ProcessRunner(TimeSpan limit) : IProcessRunner
         start.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
         start.Environment["MSBUILDDISABLENODEREUSE"] = "1";
         start.Environment["UseSharedCompilation"] = "false";
+
+        foreach (var (name, value) in environment ?? new Dictionary<string, string>())
+        {
+            start.Environment[name] = value;
+        }
 
         Process process;
         try

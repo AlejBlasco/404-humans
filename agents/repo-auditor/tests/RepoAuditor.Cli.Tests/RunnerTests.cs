@@ -33,6 +33,14 @@ public class RunnerTests
         Assert.Equal(CheckResult.NotVerified, report.Result);
     }
 
+    [Fact]
+    public void The_variables_given_to_the_runner_reach_the_process()
+    {
+        var runner = new ProcessRunner(ProcessRunner.DefaultLimit, new Dictionary<string, string> { ["GIT_AUTHOR_NAME"] = "Given Name" });
+
+        Assert.StartsWith("Given Name <", runner.Run("git", ["var", "GIT_AUTHOR_IDENT"]).Output);
+    }
+
     private static Reporting.CheckReport Run(string id, Func<CheckOutcome> outcome) => Run(id, outcome, out _);
 
     private static Reporting.CheckReport Run(string id, Func<CheckOutcome> outcome, out IReadOnlyList<string> errors)

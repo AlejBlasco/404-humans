@@ -1,6 +1,6 @@
-using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
+using RepoAuditor.Cli.Tools;
 
 namespace RepoAuditor.Evals;
 
@@ -56,29 +56,23 @@ public sealed record EvalCase(
         return Git(destination, "rev-parse", "HEAD").Trim();
     }
 
-    private static readonly Lazy<string> ConfigFile = new(() =>
+    // A fixed date and no settings of the machine, so that the commit is the same everywhere.
+    private static readonly Lazy<ProcessRunner> Runner = new(() =>
     {
-        var file = Path.Combine(Directory.CreateTempSubdirectory("repo-auditor-evals-git-").FullName, "config");
-        File.WriteAllText(file, "[core]\n\tautocrlf = false\n");
-        return file;
+        var config = Path.Combine(Directory.CreateTempSubdirectory("repo-auditor-evals-git-").FullName, "config");
+        File.WriteAllText(config, "[core]\n\tautocrlf = false\n");
+        return new ProcessRunner(ProcessRunner.DefaultLimit, new Dictionary<string, string>
+        {
+            ["GIT_AUTHOR_DATE"] = "2026-01-01T00:00:00Z",
+            ["GIT_COMMITTER_DATE"] = "2026-01-01T00:00:00Z",
+            ["GIT_CONFIG_NOSYSTEM"] = "1",
+            ["GIT_CONFIG_GLOBAL"] = config,
+        });
     });
 
     private static string Git(string folder, params string[] arguments)
     {
-        var start = new ProcessStartInfo("git") { WorkingDirectory = folder, RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var argument in arguments)
-        {
-            start.ArgumentList.Add(argument);
-        }
-
-        start.Environment["GIT_AUTHOR_DATE"] = "2026-01-01T00:00:00Z";
-        start.Environment["GIT_COMMITTER_DATE"] = "2026-01-01T00:00:00Z";
-        start.Environment["GIT_CONFIG_NOSYSTEM"] = "1";
-        start.Environment["GIT_CONFIG_GLOBAL"] = ConfigFile.Value;
-        using var process = Process.Start(start)!;
-        var output = process.StandardOutput.ReadToEnd();
-        var error = process.StandardError.ReadToEnd();
-        process.WaitForExit();
-        return process.ExitCode == 0 ? output : throw new InvalidOperationException($"git {string.Join(' ', arguments)} failed: {error}");
+        var result = Runner.Value.Run("git", arguments, folder);
+        return result.ExitCode == 0 ? result.Output : throw new InvalidOperationException($"git {string.Join(' ', arguments)} failed: {result.Error}");
     }
 }
