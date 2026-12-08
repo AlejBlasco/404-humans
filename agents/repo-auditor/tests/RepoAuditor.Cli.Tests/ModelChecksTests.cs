@@ -281,6 +281,62 @@ public class EvidenceBundleTests
     }
 
     [Fact]
+    public void The_lines_of_one_check_are_limited_and_the_files_left_out_are_counted()
+    {
+        var settings = Fixtures.Checklist.ModelBundle;
+        var body = string.Concat(Enumerable.Repeat("catch\n", settings.MaximumLinesPerFile));
+        var fitting = settings.MaximumLinesPerCheck / settings.MaximumLinesPerFile;
+        var files = Enumerable.Range(0, fitting + 2).Select(i => ($"src/B{i:00}.cs", body)).ToList();
+
+        var check = Check(Build(files), "COD-4");
+
+        Assert.Equal(fitting, check["files"]!.AsArray().Count);
+        Assert.Equal(2, (int)check["omittedFiles"]!);
+    }
+
+    [Fact]
+    public void COD3_receives_the_files_whose_types_nothing_names_and_the_entry_points()
+    {
+        var bundle = Build(
+        [
+            ("src/Program.cs", "new Used().Run();\n"),
+            ("src/Used.cs", "public class Used\n{\n    public void Run() { }\n}\n"),
+            ("src/Dead.cs", "public sealed record Dead(int Value);\n"),
+            ("docs/notes.md", "Dead is described here.\n"),
+        ]);
+
+        var paths = Check(bundle, "COD-3")["files"]!.AsArray().Select(f => (string)f!["path"]!);
+
+        Assert.Equal(["src/Dead.cs", "src/Program.cs"], paths);
+    }
+
+    [Fact]
+    public void SEC4_receives_the_output_of_a_command_line_tool()
+    {
+        var bundle = Build([("src/Program.cs", "return Run(args);\n"), ("src/Report.cs", "output.WriteLine(token);\n")]);
+
+        var paths = Check(bundle, "SEC-4")["files"]!.AsArray().Select(f => (string)f!["path"]!);
+
+        Assert.Equal(["src/Program.cs", "src/Report.cs"], paths);
+    }
+
+    [Fact]
+    public void ARQ3_receives_the_documents_of_each_component_and_the_declarations_of_the_code()
+    {
+        var bundle = Build(
+        [
+            ("README.md", "# Repo\n"),
+            ("tools/app/README.md", "# App\n"),
+            ("tools/app/App.csproj", "<Project />\n"),
+            ("tools/app/Report.cs", "namespace App.Reporting;\n\npublic sealed class Report\n{\n}\n"),
+        ]);
+
+        var paths = Check(bundle, "ARQ-3")["files"]!.AsArray().Select(f => (string)f!["path"]!);
+
+        Assert.Equal(["README.md", "tools/app/README.md", "tools/app/App.csproj", "tools/app/Report.cs"], paths);
+    }
+
+    [Fact]
     public void A_mixed_check_that_failed_in_its_script_part_is_not_asked()
     {
         using var folder = new TempFolder();

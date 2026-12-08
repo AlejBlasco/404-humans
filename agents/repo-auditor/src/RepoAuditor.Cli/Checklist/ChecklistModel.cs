@@ -125,6 +125,9 @@ public sealed class ModelSource
     public List<string> Files { get; set; } = [];
 
     public string? Around { get; set; }
+
+    /// <summary>Only the C# files whose types no other code or configuration file names.</summary>
+    public bool Unreferenced { get; set; }
 }
 
 public sealed class ModelBundleSettings
@@ -134,6 +137,8 @@ public sealed class ModelBundleSettings
     public int MaximumFilesPerCheck { get; set; }
 
     public int MaximumLinesPerFile { get; set; }
+
+    public int MaximumLinesPerCheck { get; set; }
 
     public int ContextLines { get; set; }
 
