@@ -273,7 +273,26 @@ public sealed partial class EmptyCatchCheck : ICheck
     {
         var lineStart = text.LastIndexOf('\n', Math.Max(index - 1, 0)) + 1;
         var before = text.AsSpan(lineStart, index - lineStart);
-        return before.TrimStart().StartsWith("//") || before.Count('"') % 2 == 1;
+        return before.TrimStart().StartsWith("//") || UnescapedQuotes(before) % 2 == 1;
+    }
+
+    // An escaped quote does not close a string. A doubled quote of a verbatim string leaves the count even.
+    private static int UnescapedQuotes(ReadOnlySpan<char> text)
+    {
+        var count = 0;
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (text[i] == '\\')
+            {
+                i++;
+            }
+            else if (text[i] == '"')
+            {
+                count++;
+            }
+        }
+
+        return count;
     }
 
     [GeneratedRegex(@"\bcatch\b\s*(?:\([^()]*\))?\s*(?:when\s*\([^{}]*\))?\s*\{\s*\}")]

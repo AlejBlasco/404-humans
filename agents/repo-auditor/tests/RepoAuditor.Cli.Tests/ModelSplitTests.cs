@@ -43,6 +43,8 @@ public class ModelSplitTests
     [InlineData("src/A.cs", "try { Run(); } catch { throw; }")]
     [InlineData("src/A.cs", "// try { Run(); } catch { }")]
     [InlineData("src/A.cs", "var a = \"try { } catch { }\";")]
+    [InlineData("src/A.cs", "[InlineData(\"x\", \"var a = \\\"try { } catch { }\\\";\")]")]
+    [InlineData("src/A.cs", "var a = @\"say \"\"hi\"\" and try { } catch { }\";")]
     [InlineData("src/obj/A.cs", "try { Run(); } catch { }")]
     [InlineData("README.md", "try { Run(); } catch { }")]
     public void COD4_is_not_verified_without_an_empty_catch_block(string file, string content) =>
