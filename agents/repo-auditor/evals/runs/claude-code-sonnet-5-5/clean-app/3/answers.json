@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "commit": "e74c66952f6c90901727079a59b646d4538e0f9c",
+  "model": "claude-sonnet-5-5",
+  "answers": [
+    { "id": "ARQ-2", "result": "pass", "evidence": ["README.md:7", "src/Catalogue.Api/Catalogue.Api.csproj:6"] },
+    { "id": "ARQ-3", "result": "pass", "evidence": ["README.md:7", "src/Catalogue.Api/Program.cs:1", "src/Catalogue.Core/Catalogue.cs:1"] },
+    { "id": "COD-3", "result": "pass", "evidence": ["tests/Catalogue.Tests/CatalogueTests.cs:6", "src/Catalogue.Api/Program.cs:10"] },
+    { "id": "COD-4", "result": "not_verified" },
+    { "id": "TST-2", "result": "fail", "evidence": ["README.md:3", "tests/Catalogue.Tests/CatalogueTests.cs:7"], "reason": "The README announces listing products, but no test covers listing." },
+    { "id": "TST-3", "result": "not_verified" },
+    { "id": "DEC-2", "result": "pass", "evidence": ["docs/adr/0001-use-two-layers.md:11", "docs/adr/0001-use-two-layers.md:16"] },
+    { "id": "SEC-4", "result": "pass", "evidence": ["src/Catalogue.Api/appsettings.json:3", "src/Catalogue.Api/Program.cs:7"] },
+    { "id": "SEC-5", "result": "fail", "evidence": ["src/Catalogue.Api/Program.cs:7"], "reason": "The product endpoint checks no authorization." },
+    { "id": "DOC-1", "result": "pass", "evidence": ["README.md:3"] },
+    { "id": "DOC-3", "result": "pass", "evidence": ["README.md:12", "src/Catalogue.Api/appsettings.json:3"] },
+    { "id": "PERF-1", "result": "not_verified" },
+    { "id": "PERF-2", "result": "not_verified" },
+    { "id": "DEP-1", "result": "fail", "evidence": ["Dockerfile:1", "Dockerfile:2"], "reason": "Dockerfile copies a prebuilt folder it never builds, and the base image tag floats." },
+    { "id": "DEP-2", "result": "pass", "evidence": ["src/Catalogue.Api/appsettings.json:2"] },
+    { "id": "DEP-3", "result": "not_verified" }
+  ]
+}

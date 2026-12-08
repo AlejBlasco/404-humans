@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "commit": "b436efd86e2f4c9e51b30f4cf6ac3f392fd97d85",
+  "model": "claude-sonnet-5-5",
+  "answers": [
+    { "id": "ARQ-2", "result": "not_verified" },
+    { "id": "ARQ-3", "result": "not_verified" },
+    { "id": "COD-3", "result": "pass", "evidence": ["src/Notes/Program.cs:2"] },
+    { "id": "COD-4", "result": "fail", "evidence": ["src/Notes/Program.cs:11", "src/Notes/Program.cs:13"], "reason": "Every exception is swallowed and success is returned, without logging." },
+    { "id": "TST-2", "result": "fail", "evidence": ["README.md:3"], "reason": "The announced note storage has no tests; the repository tree has no test files." },
+    { "id": "TST-3", "result": "not_verified" },
+    { "id": "DEC-2", "result": "not_verified" },
+    { "id": "SEC-4", "result": "not_verified" },
+    { "id": "SEC-5", "result": "fail", "evidence": ["src/Notes/Program.cs:4", "src/Notes/Program.cs:17"], "reason": "Post and delete endpoints require no authorization, and note text is not validated." },
+    { "id": "DOC-1", "result": "pass", "evidence": ["README.md:3"] },
+    { "id": "DOC-3", "result": "not_verified" },
+    { "id": "PERF-1", "result": "not_verified" },
+    { "id": "PERF-2", "result": "not_verified" },
+    { "id": "DEP-1", "result": "not_verified" },
+    { "id": "DEP-2", "result": "not_verified" },
+    { "id": "DEP-3", "result": "not_verified" }
+  ]
+}

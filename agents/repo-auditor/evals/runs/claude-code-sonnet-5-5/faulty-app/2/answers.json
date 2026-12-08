@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "commit": "92fa578c39370bdb794f2e9b39d029b1cc66c088",
+  "model": "claude-sonnet-5-5",
+  "answers": [
+    { "id": "ARQ-3", "result": "not_verified" },
+    { "id": "TST-2", "result": "not_verified" },
+    { "id": "TST-3", "result": "not_verified" },
+    { "id": "SEC-4", "result": "fail", "evidence": ["src/A/OrderService.cs:20"], "reason": "The login method writes the user's password to the log." },
+    { "id": "SEC-5", "result": "fail", "evidence": ["src/A/OrdersController.cs:6", "src/A/OrdersController.cs:7"], "reason": "Delete endpoint has no authorization check and puts unvalidated input into SQL." },
+    { "id": "DOC-1", "result": "fail", "evidence": ["README.md:1", "README.md:3"], "reason": "README does not explain the problem, solution or stack." },
+    { "id": "DOC-3", "result": "fail", "evidence": ["README.md:3", "src/A/appsettings.json:2"], "reason": "README documents no configuration, and its linked notes file does not exist." },
+    { "id": "PERF-1", "result": "fail", "evidence": ["src/A/OrderService.cs:12", "src/A/OrderService.cs:14"], "reason": "One database query runs for each id inside a loop." },
+    { "id": "PERF-2", "result": "not_verified" },
+    { "id": "DEP-1", "result": "not_verified" },
+    { "id": "DEP-2", "result": "fail", "evidence": ["src/A/appsettings.json:3"], "reason": "A secret is committed in the only settings file, with no per-environment configuration." },
+    { "id": "DEP-3", "result": "not_verified" }
+  ]
+}

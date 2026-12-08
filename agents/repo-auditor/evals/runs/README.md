@@ -1,6 +1,6 @@
 # Recorded model runs
 
-Empty on purpose: no real model has been run yet. See [Recording a model run](../README.md#recording-a-model-run) for the layout:
+Each folder holds the runs of one tool and model. See [Recording a model run](../README.md#recording-a-model-run) for the layout:
 
 ```text
 <label>/label.json

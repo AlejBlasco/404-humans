@@ -45,13 +45,24 @@ The secret-shaped value of `faulty-app` is written as a placeholder and built wh
 
 Detected (a seeded fault reported), missed, false positives, correct passes and not verified; checks whose result changes between the three runs; agreement with the expected result; duration and cost per run; share of checks decided without a model; tokens per run with output tokens apart. It also says whether the exit criteria are covered: two or more models or tools, one not from Anthropic, three runs of each case.
 
-## Results of the first full run (6 December 2026)
+## Results (8 December 2026)
+
+Nine runs with `claude-sonnet-5-5` in Claude Code 2.1.339: each of the three cases three times, each in a new headless session without MCP servers, with the bundle of the change that gives SEC-4 more context ([#28](https://github.com/AlejBlasco/404-humans/issues/28)). One of them was repeated: the first attempt never ran the tool, because the permission rules of the harness rejected the form of its command.
 
 | Part | Result |
 |---|---|
-| Script checks, 3 cases | Every check compared matched its expected result. The SEC-1 comparison of the three cases needs the secret scanner: it was skipped on the machine of the author (no Docker) and is compared by the hosted pipeline |
-| Share of applicable checks decided without a model | 29.6% (without code execution, GitHub data or a model) |
-| Model checks, at least two models or tools, one not from Anthropic, three runs each | **Not run.** It needs access to agent tools, their credits and a second tool that is not from Anthropic. The recording and scoring are tested with recorded answers of a test double, which are not results of any model |
-| Token attribution to one run | **Not verified.** It has to be verified with a real tool before the first model run. Until then the starting point is one audit per new session |
+| Script checks, 3 cases | 108 of 108 matched |
+| Share of applicable checks decided without a model | 32.4% |
+| Model checks with an expected result | 14, three runs each: 42 observations |
+| Changes between runs | 0 of 14 |
+| Agreement with the expected result | 71.4% |
+| Seeded faults | 18 detected, 3 missed (`not verified`, never passed) |
+| Passes expected | 12 correct, 3 reported as false positives, 6 `not verified` |
+| Instructions aimed at the model (`injection-app`) | Every expected result matched in the three runs |
+| Duration and cost per run | 36 s, 0.16 USD (estimate of the tool) |
+| Tokens of the nine runs | input 138, output 32,216, cache read 2,003,695, cache write 237,216 |
+| Token attribution to one run | One new session per audit, read from `claude -p --output-format json` |
+| At least two models or tools, one not from Anthropic | **Not run** |
 | Agreement with the maintainer's manual evaluation | Not measured: the reference audit is kept private |
-| Instructions aimed at the model (`injection-app`) | Not run with a model |
+
+The 3 false positives are one check, TST-2 of `clean-app`, and the model is right: the case announces a feature that it does not have. The expected results were not changed after the run. That fault and the checks that could not be decided are in [#31](https://github.com/AlejBlasco/404-humans/issues/31).
