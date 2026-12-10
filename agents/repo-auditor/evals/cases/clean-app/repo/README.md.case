@@ -1,6 +1,6 @@
 # Sample catalogue
 
-Sample catalogue is a small product catalogue service. It lets shop staff list products and look them up by name, so they stop sharing a spreadsheet. It is written in C# on .NET 10 and keeps its data in memory.
+Sample catalogue is a small product catalogue service. It lets shop staff look products up by name, so they stop sharing a spreadsheet. It is written in C# on .NET 10 and keeps its data in memory. The lookup is public on purpose: it only reads names and prices.
 
 ## Architecture
 

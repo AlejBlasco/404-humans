@@ -36,9 +36,11 @@ public class RunnerTests
     [Fact]
     public void The_variables_given_to_the_runner_reach_the_process()
     {
-        var runner = new ProcessRunner(ProcessRunner.DefaultLimit, new Dictionary<string, string> { ["GIT_AUTHOR_NAME"] = "Given Name" });
+        // Both are given: where git cannot guess an email, it fails without printing a name.
+        var variables = new Dictionary<string, string> { ["GIT_AUTHOR_NAME"] = "Given Name", ["GIT_AUTHOR_EMAIL"] = "given@example.invalid" };
+        var runner = new ProcessRunner(ProcessRunner.DefaultLimit, variables);
 
-        Assert.StartsWith("Given Name <", runner.Run("git", ["var", "GIT_AUTHOR_IDENT"]).Output);
+        Assert.StartsWith("Given Name <given@example.invalid>", runner.Run("git", ["var", "GIT_AUTHOR_IDENT"]).Output);
     }
 
     private static Reporting.CheckReport Run(string id, Func<CheckOutcome> outcome) => Run(id, outcome, out _);

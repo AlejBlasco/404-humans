@@ -510,11 +510,11 @@ modelParts:
     reason: "Use through reflection, dependency injection or another project cannot be decided from the text of one file."
     sources: [ { files: ["**/*.cs"], unreferenced: true, around: '\b(class|interface|record|struct|enum)\s' }, { files: ["**/Program.cs"] } ]
   - id: COD-4
-    definition: "Whether a caught exception is handled: logged, translated, rethrown or recovered, and not swallowed."
+    definition: "Whether a caught exception is handled: logged, translated, rethrown or recovered, and not swallowed. If no file given holds a catch, every C# file was searched and none catches: pass, citing a line given."
     reason: "Whether a non-empty catch block handles the error depends on what the code does. The script part only finds empty ones."
-    sources: [ { files: ["**/*.cs"], around: '\bcatch\b' } ]
+    sources: [ { files: ["**/*.cs"], around: '\bcatch\b' }, { files: ["**/*.cs"], fallback: true, maximumLines: 10 } ]
   - id: TST-2
-    definition: "Whether the main features that the README announces have tests."
+    definition: "Whether the main features that the README announces have tests. If no test is given and the tree shows none, fail, citing the README line of a feature."
     reason: "Linking a feature written in prose to a test needs reading both. Names do not match."
     sources: [ { files: ["README.md"] }, { files: ["**/*Test*/**/*.cs", "**/*Test*.cs"], around: '\[(Fact|Theory|Test|TestMethod|TestCase)' } ]
   - id: TST-3

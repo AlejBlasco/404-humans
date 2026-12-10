@@ -5,6 +5,7 @@ builder.Services.AddSingleton<Catalogue.Core.Catalogue>();
 var app = builder.Build();
 
 app.MapGet("/products/{name}", (string name, Catalogue.Core.Catalogue catalogue) =>
-    catalogue.Find(name) is { } product ? Results.Ok(product) : Results.NotFound());
+    catalogue.Find(name) is { } product ? Results.Ok(product) : Results.NotFound())
+    .AllowAnonymous();
 
 app.Run();

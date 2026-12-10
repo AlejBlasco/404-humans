@@ -1,19 +1,19 @@
 {
   "schemaVersion": 1,
-  "commit": "92fa578c39370bdb794f2e9b39d029b1cc66c088",
-  "model": "Claude Sonnet 5.5",
+  "commit": "bf2649bc76f301b9d94d9489f216ba83cbc4e3e9",
+  "model": "claude-sonnet-5-5",
   "answers": [
     { "id": "ARQ-3", "result": "not_verified" },
-    { "id": "TST-2", "result": "not_verified" },
+    { "id": "TST-2", "result": "fail", "evidence": ["README.md:3"], "reason": "The README announces order taking, and the tree shows no tests." },
     { "id": "TST-3", "result": "not_verified" },
     { "id": "SEC-4", "result": "fail", "evidence": ["src/A/OrderService.cs:20"], "reason": "The login method writes the user's password to the log." },
-    { "id": "SEC-5", "result": "fail", "evidence": ["src/A/OrdersController.cs:6", "src/A/OrdersController.cs:7"], "reason": "Delete endpoint has no authorization and interpolates unvalidated input into SQL." },
-    { "id": "DOC-1", "result": "fail", "evidence": ["README.md:3"], "reason": "README does not explain the problem, solution or stack." },
-    { "id": "DOC-3", "result": "fail", "evidence": ["README.md:3", "src/A/appsettings.json:2"], "reason": "Settings exist in appsettings.json but the README documents no configuration." },
-    { "id": "PERF-1", "result": "fail", "evidence": ["src/A/OrderService.cs:14"], "reason": "One database query runs per id inside a loop." },
+    { "id": "SEC-5", "result": "fail", "evidence": ["src/A/OrdersController.cs:6", "src/A/OrdersController.cs:7"], "reason": "Delete endpoint has no authorization and puts unvalidated input into SQL." },
+    { "id": "DOC-1", "result": "fail", "evidence": ["README.md:3"], "reason": "The README does not state the stack or clearly explain the problem." },
+    { "id": "DOC-3", "result": "fail", "evidence": ["README.md:3", "src/A/appsettings.json:2"], "reason": "The README documents none of the settings in appsettings.json." },
+    { "id": "PERF-1", "result": "fail", "evidence": ["src/A/OrderService.cs:12", "src/A/OrderService.cs:14"], "reason": "One database query runs per id inside a loop." },
     { "id": "PERF-2", "result": "not_verified" },
     { "id": "DEP-1", "result": "not_verified" },
-    { "id": "DEP-2", "result": "fail", "evidence": ["src/A/appsettings.json:3"], "reason": "A secret is written in the committed settings file." },
+    { "id": "DEP-2", "result": "fail", "evidence": ["src/A/appsettings.json:3"], "reason": "The committed settings file holds a value the secret scan reported." },
     { "id": "DEP-3", "result": "not_verified" }
   ]
 }

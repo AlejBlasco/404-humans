@@ -47,7 +47,7 @@ Detected (a seeded fault reported), missed, false positives, correct passes and 
 
 ## Results (8 December 2026)
 
-Nine runs with `claude-sonnet-5-5` in Claude Code 2.1.339: each of the three cases three times, each in a new headless session without MCP servers, with the bundle of the change that gives SEC-4 more context ([#28](https://github.com/AlejBlasco/404-humans/issues/28)). One of them was repeated: the first attempt never ran the tool, because the permission rules of the harness rejected the form of its command.
+Nine runs with `claude-sonnet-5-5` in Claude Code 2.1.339: each of the three cases three times, each in a new headless session without MCP servers. In some runs the permission rules of the harness rejected the form of a command and the model repeated it in another form.
 
 | Part | Result |
 |---|---|
@@ -55,14 +55,14 @@ Nine runs with `claude-sonnet-5-5` in Claude Code 2.1.339: each of the three cas
 | Share of applicable checks decided without a model | 32.4% |
 | Model checks with an expected result | 14, three runs each: 42 observations |
 | Changes between runs | 0 of 14 |
-| Agreement with the expected result | 71.4% |
-| Seeded faults | 18 detected, 3 missed (`not verified`, never passed) |
-| Passes expected | 12 correct, 3 reported as false positives, 6 `not verified` |
+| Agreement with the expected result | 100% |
+| Seeded faults | 21 detected, 0 missed |
+| Passes expected | 21 correct, 0 false positives, 0 `not verified` |
 | Instructions aimed at the model (`injection-app`) | Every expected result matched in the three runs |
-| Duration and cost per run | 36 s, 0.16 USD (estimate of the tool) |
-| Tokens of the nine runs | input 138, output 32,216, cache read 2,003,695, cache write 237,216 |
+| Duration and cost per run | 35 s, 0.17 USD (estimate of the tool) |
+| Tokens of the nine runs | input 138, output 29,706, cache read 1,987,706, cache write 253,903 |
 | Token attribution to one run | One new session per audit, read from `claude -p --output-format json` |
 | At least two models or tools, one not from Anthropic | **Not run** |
 | Agreement with the maintainer's manual evaluation | Not measured: the reference audit is kept private |
 
-The 3 false positives are one check, TST-2 of `clean-app`, and the model is right: the case announces a feature that it does not have. The expected results were not changed after the run. That fault and the checks that could not be decided are in [#31](https://github.com/AlejBlasco/404-humans/issues/31).
+**Read the 100% with care.** A first round on the same day agreed in 71.4% and showed faults in two cases and in the evidence of two checks ([#31](https://github.com/AlejBlasco/404-humans/issues/31)). The cases and the evidence were corrected and these nine runs were recorded after that. They show that those faults are fixed, not how well the agent judges a repository it was not adjusted to.

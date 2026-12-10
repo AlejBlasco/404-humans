@@ -1,3 +1,10 @@
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
-COPY out /app
-ENTRYPOINT ["dotnet", "/app/Catalogue.Api.dll"]
+FROM mcr.microsoft.com/dotnet/sdk:10.0.100 AS build
+WORKDIR /source
+COPY . .
+RUN dotnet publish src/Catalogue.Api -c Release -o /app
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.0
+WORKDIR /app
+COPY --from=build /app .
+USER $APP_UID
+ENTRYPOINT ["dotnet", "Catalogue.Api.dll"]

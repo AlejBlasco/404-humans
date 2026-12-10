@@ -1,1 +1,1 @@
-{"source": "claude -p --output-format json, modelUsage", "attribution": "one-audit-per-session", "input": 16, "output": 4261, "cacheRead": 246409, "cacheCreation": 31766, "durationSeconds": 42.0, "costUsd": 0.1943}
+{"source": "claude -p --output-format json, modelUsage", "attribution": "one-audit-per-session", "input": 16, "output": 3266, "cacheRead": 235688, "cacheCreation": 31740, "durationSeconds": 34.2, "costUsd": 0.1832}

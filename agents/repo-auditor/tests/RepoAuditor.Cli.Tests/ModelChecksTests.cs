@@ -295,6 +295,20 @@ public class EvidenceBundleTests
     }
 
     [Fact]
+    public void COD4_receives_the_start_of_the_code_files_only_when_nothing_catches()
+    {
+        var silent = ("src/A.cs", string.Concat(Enumerable.Repeat("class A { }\n", 30)));
+
+        var without = Check(Build([silent, ("src/B.cs", "class B { }\n")]), "COD-4")["files"]!.AsArray();
+        var with = Check(Build([silent, ("src/B.cs", "class B { void M() { try { } catch { Log(); } } }\n")]), "COD-4")["files"]!.AsArray();
+
+        Assert.Equal(["src/A.cs", "src/B.cs"], without.Select(f => (string)f!["path"]!));
+        Assert.True((bool)without[0]!["truncated"]!);
+        Assert.Equal(10, ((string)without[0]!["text"]!).Split('\n').Length);
+        Assert.Equal(["src/B.cs"], with.Select(f => (string)f!["path"]!));
+    }
+
+    [Fact]
     public void COD3_receives_the_files_whose_types_nothing_names_and_the_entry_points()
     {
         var bundle = Build(

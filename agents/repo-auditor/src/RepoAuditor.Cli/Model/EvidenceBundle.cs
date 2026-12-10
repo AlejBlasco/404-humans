@@ -110,21 +110,28 @@ public static partial class EvidenceBundle
     private static (List<object> Files, int Omitted) Files(
         ModelPart part, RepositorySnapshot snapshot, ModelBundleSettings settings, HashSet<string> withheld, HashSet<string> secretLines, Lazy<HashSet<string>> unreferenced)
     {
-        var chosen = new List<(string Path, Regex? Around, int MaximumLines, int ContextLines)>();
+        var chosen = new List<(string Path, Regex? Around, int MaximumLines, int ContextLines, bool Fallback)>();
         foreach (var source in part.Sources)
         {
             var around = source.Around is null ? null : new Regex(source.Around, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
-            foreach (var file in snapshot.Matching(source.Files).Where(f => !withheld.Contains(f) && chosen.All(c => c.Path != f) && (!source.Unreferenced || unreferenced.Value.Contains(f))))
+            foreach (var file in snapshot.Matching(source.Files).Where(f => !withheld.Contains(f) && (source.Fallback || chosen.All(c => c.Path != f)) && (!source.Unreferenced || unreferenced.Value.Contains(f))))
             {
-                chosen.Add((file, around, source.MaximumLines ?? settings.MaximumLinesPerFile, source.ContextLines ?? settings.ContextLines));
+                chosen.Add((file, around, source.MaximumLines ?? settings.MaximumLinesPerFile, source.ContextLines ?? settings.ContextLines, source.Fallback));
             }
         }
 
         var files = new List<object>();
         var omitted = 0;
         var lines = 0;
-        foreach (var (path, around, maximumLines, contextLines) in chosen)
+        int? givenBefore = null;
+        foreach (var (path, around, maximumLines, contextLines, fallback) in chosen)
         {
+            // A fallback source gives lines only when the sources before it gave none.
+            if (fallback && (givenBefore ??= files.Count) > 0)
+            {
+                break;
+            }
+
             var text = snapshot.ReadText(path);
             if (SecretGuard.IsBinary(text))
             {

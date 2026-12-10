@@ -134,6 +134,9 @@ public sealed class ModelSource
 
     /// <summary>Only the C# files whose types no other code or configuration file names.</summary>
     public bool Unreferenced { get; set; }
+
+    /// <summary>Gives lines only when the sources before it gave none. It goes last.</summary>
+    public bool Fallback { get; set; }
 }
 
 public sealed class ModelBundleSettings
