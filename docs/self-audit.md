@@ -57,6 +57,10 @@ Limits of this result:
 - 7 December, commit `a5e1626`, with answers written by hand: 75 of 100, with five checks `not verified` for lack of evidence ([#25](https://github.com/AlejBlasco/404-humans/issues/25)).
 - 6 December, commit `d0771fc`, without a model, `gitleaks` or Docker: 43 of 100, of a maximum of 54 in that mode.
 
+## Run on `master` after the fix
+
+Commit `9703df6`, with the tool installed from that commit, `--allow-code-execution` and a running Docker, with `claude-sonnet-5-5`. **Score: 98 of 100, not partial.** No P0 failure and no check `not verified`: SEC-4 passes, and GIT-3 is the only failure. [#28](https://github.com/AlejBlasco/404-humans/issues/28) is closed. The bundle of every check was compared with the one of the 10 December run and the answers were kept, with the commit changed; the cited lines are the same.
+
 ## Next run
 
-After the SEC-4 fix is merged, in a new session as above, to confirm the result on `master`. [#28](https://github.com/AlejBlasco/404-humans/issues/28) stays open until that run passes SEC-4.
+After a change of the checklist, a script check, the bundle or the answer rules, or of the model, in a new session as above.
