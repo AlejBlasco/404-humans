@@ -1,6 +1,6 @@
 # Self-audit of repo-auditor
 
-The target of [1.0.0](milestones/1.0.0.md) is a self-audit of type `library-cli`, with a model and code execution, with no P0 failure, no P0 check `not verified` and a score of 80 or more. **It is not met yet**, and this page says why. The checklist and its rules were not changed to raise the score.
+The target of [1.0.0](milestones/1.0.0.md) is a self-audit of type `library-cli`, with a model and code execution, with no P0 failure, no P0 check `not verified` and a score of 80 or more. **The run of 10 December meets it.** The checklist and its rules were not changed to raise the score.
 
 ## Run of 8 December 2026
 
@@ -29,6 +29,29 @@ From `/cost` in the session, which ran only the audit. The tool does not measure
 
 Estimated cost 0.84 USD, 1 min 14 s of model time, 21 min 38 s in total. The bundle was 311 KB.
 
+## Run of 10 December 2026
+
+Commit `7a25a6a` (the branch of the SEC-4 fix, before its merge), type `library-cli`, `--allow-code-execution`, an auditor configuration with the allowed addresses, on Windows with a running Docker. Two audits of the same branch: the evidence bundle, then the scoring of the answers. The tool was built from that branch, because the checklist is embedded in it. It was run through the skill in a session of Claude Code, with `claude-sonnet-5-5`, the same model family as the one that wrote much of the code.
+
+**Score: 98 of 100, not partial.** No P0 failure and no check `not verified`. Passed 29, failed 1, not applicable 6. The target is met.
+
+| Check | Priority | Result | Cause | Follow-up |
+|---|---|---|---|---|
+| GIT-3 | P2 | fail | Some of the last 20 commits have no pull request and reference no issue | Limitation: it passes once newer commits push them out of the window |
+
+What changed since the run of 8 December:
+
+- **SEC-4 passes.** A first run on `647f1fc` left it `not verified`: the lines of SEC-4 showed that the logs hold no sensitive data (`Application.cs:65` cleans the message) but not the defaults of the command. SEC-4 now also receives the files named `*Options*.cs` and `*Settings*.cs`, up to 80 lines each, so it sees that code execution is off by default (`AuditOptions.cs:34` and `:50`).
+- That first run scored 96 of 100, partial, with SEC-4 as the only P0 not verified and GIT-3 failing.
+- DOC-3 and COD-4, which failed or were not verified on 8 December, pass.
+
+Limits of this result:
+
+- The same model family judged the model checks and wrote much of the code. Agreement with the maintainer's manual evaluation is not measured.
+- The answers of the second run reuse the judgement of the first run for the other checks. Their cited lines are the same in both commits, and the bundle of every other check did not change.
+- For TST-3 the model saw negative tests for the checks, the answers, the score, the command and the secret scan, but only a cut part of the tests of the install scripts. For ARQ-2 it relied on project references and on namespaces that match folders.
+- Tokens were not recorded in this run.
+
 ## Earlier runs
 
 - 7 December, commit `a5e1626`, with answers written by hand: 75 of 100, with five checks `not verified` for lack of evidence ([#25](https://github.com/AlejBlasco/404-humans/issues/25)).
@@ -36,4 +59,4 @@ Estimated cost 0.84 USD, 1 min 14 s of model time, 21 min 38 s in total. The bun
 
 ## Next run
 
-Once [#28](https://github.com/AlejBlasco/404-humans/issues/28) is resolved, in a new session as above.
+After the SEC-4 fix is merged, in a new session as above, to confirm the result on `master`. [#28](https://github.com/AlejBlasco/404-humans/issues/28) stays open until that run passes SEC-4.

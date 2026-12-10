@@ -335,6 +335,16 @@ public class EvidenceBundleTests
     }
 
     [Fact]
+    public void SEC4_receives_the_file_that_declares_the_options_and_their_defaults()
+    {
+        var bundle = Build([("src/Program.cs", "return Run(args);\n"), ("src/AuditOptions.cs", "public sealed record AuditOptions(bool AllowCodeExecution);\n")]);
+
+        var paths = Check(bundle, "SEC-4")["files"]!.AsArray().Select(f => (string)f!["path"]!);
+
+        Assert.Contains("src/AuditOptions.cs", paths);
+    }
+
+    [Fact]
     public void ARQ3_receives_the_documents_of_each_component_and_the_declarations_of_the_code()
     {
         var bundle = Build(
