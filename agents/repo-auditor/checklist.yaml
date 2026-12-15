@@ -32,6 +32,13 @@ execution:
   # The machine cannot build or run the code: not verified, never a finding.
   environmentSignals: ["NETSDK1045", "NETSDK1147", "NU1301", "MSB4236", "A compatible .NET SDK was not found", "You must install or update .NET"]
   # A test needs a service that is not available: not verified.
+  # The audited code runs in containers: restore through a proxy that allows only these hosts, and no network after it (ADR 0011).
+  isolation:
+    image: "mcr.microsoft.com/dotnet/sdk@sha256:bef136a371963aaa46ec97882845ef6f54dec15728bb4b128b1c2a400ffbc9b4"
+    packageHosts: ["api.nuget.org", "globalcdn.nuget.org"]
+    memory: "2g"
+    cpus: "2"
+    processes: 512
   serviceSignals: ["DockerUnavailableException", "Docker is either not running or misconfigured", "Cannot connect to the Docker daemon", "A network-related or instance-specific error occurred", "Connection refused", "No connection could be made because the target machine actively refused it"]
 
 modelBundle:

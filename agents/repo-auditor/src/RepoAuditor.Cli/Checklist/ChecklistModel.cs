@@ -52,6 +52,24 @@ public sealed class ExecutionSettings
     public List<string> EnvironmentSignals { get; set; } = [];
 
     public List<string> ServiceSignals { get; set; } = [];
+
+    public IsolationSettings Isolation { get; set; } = new();
+}
+
+/// <summary>How the audited code runs in containers ([ADR 0011](../../../../docs/adr/0011-isolated-execution.md)).</summary>
+public sealed class IsolationSettings
+{
+    /// <summary>The SDK image, pinned by digest. It also runs the proxy, so that no second image is needed.</summary>
+    public string Image { get; set; } = "";
+
+    /// <summary>The only hosts that the restore may reach, and only on port 443.</summary>
+    public List<string> PackageHosts { get; set; } = [];
+
+    public string Memory { get; set; } = "2g";
+
+    public string Cpus { get; set; } = "2";
+
+    public int Processes { get; set; } = 512;
 }
 
 public sealed class IssueSettings
