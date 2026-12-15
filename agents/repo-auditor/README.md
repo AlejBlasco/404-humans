@@ -89,6 +89,16 @@ A model judges the checks that a script cannot decide ([ADR 0003](../../docs/adr
 
 An answer that does not match the schema, or cites a file or line that is not in the audited commit, gives `not verified`. An answer cannot set a script check, and the script part of a mixed check that failed cannot be overturned. A mixed check whose script part could not run, such as DOC-2 without `--allow-code-execution`, stays `not verified`. `results.json` and the report name the model. Model tokens are not measured by the tool and are reported as not available.
 
+### Tokens
+
+The tool cannot see the tokens of the agent that calls it, so after an audit they are `0` in `results.json` and the report says they are not available. When the host tool measured them, add them to the run:
+
+```
+repo-auditor usage <output folder> --source <file> [--session <id>]
+```
+
+The source is a `usage.json` with a source that is not the model's own report and an attribution, the output of `claude -p --output-format json`, or an OTLP metrics export of Claude Code (use `--session` when it holds more than one session). Only the figures, the model and the session are read. The default attributes of that export carry your email, user, account and organization, and none of them is stored or printed. The command sets the tokens in `results.json`, the consumption line of the report and the metrics `repo_auditor.tokens` and `repo_auditor.cost` of the telemetry, and changes nothing else. The cost is indicative: under a subscription it is not an invoice. An estimate is kept apart and never counted as measured tokens. A run with `--no-llm` has no tokens and the command refuses it. Running it again replaces the figures instead of adding them.
+
 ### Skill and install scripts
 
 From a clone of the repository, `install.sh` (Linux and macOS) or `install.ps1` (Windows) installs the tool with `dotnet tool`, replacing an installed one even when the version is the same, and copies [`skill/SKILL.md`](skill/SKILL.md) to the skills folder of each supported agent tool. No marketplace and no vendor command is used.

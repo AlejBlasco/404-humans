@@ -133,7 +133,7 @@ public static class ReportWriter
         Line("## Consumption");
         Line();
         Line($"- Duration: {results.DurationSeconds.ToString("0.#", CultureInfo.InvariantCulture)} seconds");
-        Line(results.Mode == "model" ? "- Model tokens: not available. The tool does not measure them." : $"- Model tokens: {results.Tokens.Total}");
+        Line(results.Mode == "model" ? "- Model tokens: not available. The tool does not measure them; 'repo-auditor usage' adds what the host tool measured." : $"- Model tokens: {results.Tokens.Total}");
         Line($"- Checklist version: {results.ChecklistVersion}");
         Line($"- Operating system: {Markup.Code(results.OperatingSystem)}");
         foreach (var tool in results.Tools)
