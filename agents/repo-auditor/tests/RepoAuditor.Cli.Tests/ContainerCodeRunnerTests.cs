@@ -16,6 +16,16 @@ public sealed class ContainerCodeRunnerTests
         Assert.DoesNotContain(Settings.PackageHosts, h => h.Contains('*') || h.Contains('/'));
     }
 
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    public void The_engine_is_available_when_docker_answers(int exitCode, bool expected) =>
+        Assert.Equal(expected, ContainerCodeRunner.EngineAvailable(new FakeRunner((_, _) => new ProcessResult(exitCode, "", ""))));
+
+    [Fact]
+    public void The_engine_is_not_available_when_docker_is_not_installed() =>
+        Assert.False(ContainerCodeRunner.EngineAvailable(new FakeRunner((_, _) => throw new ToolUnavailableException("docker"))));
+
     [Fact]
     public void A_step_without_network_has_no_network_and_receives_nothing_of_this_machine()
     {

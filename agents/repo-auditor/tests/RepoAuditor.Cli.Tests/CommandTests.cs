@@ -21,6 +21,17 @@ public class CommandTests
     public void Code_execution_is_off_by_default() =>
         Assert.False(AuditOptions.Parse(["audit", "repo", "--type", "app", "--no-llm"], Types).AllowCodeExecution);
 
+    [Fact]
+    public void Running_on_the_host_needs_code_execution_and_is_never_the_default()
+    {
+        Assert.False(AuditOptions.Parse(["audit", "repo", "--type", "app", "--no-llm", "--allow-code-execution"], Types).UnsafeHostExecution);
+        Assert.True(AuditOptions.Parse(["audit", "repo", "--type", "app", "--no-llm", "--allow-code-execution", "--unsafe-host-execution"], Types).UnsafeHostExecution);
+
+        var exception = Assert.Throws<UsageException>(() =>
+            AuditOptions.Parse(["audit", "repo", "--type", "app", "--no-llm", "--unsafe-host-execution"], Types));
+        Assert.Contains("--allow-code-execution", exception.Message);
+    }
+
     [Theory]
     [InlineData("audit repo --no-llm")]
     [InlineData("audit repo --type web --no-llm")]

@@ -52,7 +52,7 @@ repo-auditor audit https://github.com/owner/name --type app --no-llm
 
 To audit with a model, run `install.ps1` (Windows) or `install.sh` (Linux and macOS) from `agents/repo-auditor`. It installs the tool and its skill for your agent tool, and the skill runs the audit. See [model checks](agents/repo-auditor/README.md#model-checks) and [skill and install scripts](agents/repo-auditor/README.md#skill-and-install-scripts).
 
-> **Warning:** `--allow-code-execution` runs the audited code on your machine, without isolation. Use it only on your own repositories.
+> **Warning:** `--allow-code-execution` runs the audited code in containers, which see a copy of the repository and nothing else of your machine: no files, no variables, no credentials, and no network except the package hosts for the restore. It needs a running container engine; without one, the checks that need execution are `not verified`. `--unsafe-host-execution` runs the code on your machine instead, without isolation: use it only on your own repositories. See [ADR 0011](docs/adr/0011-isolated-execution.md).
 
 Options, configuration, what happens when a tool is missing and limitations are in the [agent README](agents/repo-auditor/README.md).
 
@@ -68,7 +68,7 @@ Decisions are recorded as [ADRs](docs/adr/). To understand repo-auditor, start w
 
 ## Limitations
 
-repo-auditor gives a partial score without a model, covers only .NET and documentation repositories, and runs the audited code without isolation when code execution is allowed. Model checks depend on the model: a different model or a changed checklist or prompt needs the evals to be run again. The full list is in its [known limitations](docs/design/repo-auditor.md#known-limitations).
+repo-auditor gives a partial score without a model, covers only .NET and documentation repositories, and runs the audited code in containers when code execution is allowed (without isolation only with `--unsafe-host-execution`). Model checks depend on the model: a different model or a changed checklist or prompt needs the evals to be run again. The full list is in its [known limitations](docs/design/repo-auditor.md#known-limitations).
 
 ## License
 

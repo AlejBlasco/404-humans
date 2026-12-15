@@ -8,11 +8,11 @@ Decisions: [ADR 0001](../adr/0001-checklist-interpretation-rules.md) (interpreta
 
 ```text
 repo-auditor audit <repository> --type <app|desktop|library-cli|kit-docs> [--no-llm | --answers <file>]
-    [--branch <name>] [--config <file>] [--output <folder>] [--allow-code-execution] [--quiet]
+    [--branch <name>] [--config <file>] [--output <folder>] [--allow-code-execution [--unsafe-host-execution]] [--quiet]
 ```
 
 - No prompts. The user confirms repository, branch and type by passing them.
-- `--allow-code-execution` is off by default. It lets the CLI build and test the audited code on this machine. Use it only on your own repositories. Without it, the checks that need execution are `not verified`.
+- `--allow-code-execution` is off by default. It lets the CLI build and test the audited code in containers ([ADR 0011](../adr/0011-isolated-execution.md)). Without it, or without a running container engine, the checks that need execution are `not verified`. `--unsafe-host-execution`, only together with it, runs the code on this machine without isolation, for your own repositories.
 - The output folder must be outside the audited clone.
 - Progress goes to the error stream, only on an interactive terminal and without `--quiet`. Redirected streams, pipelines and agents get none.
 - Every external process has a time limit of 30 minutes. A check that needs a process that exceeds it is `not verified`.
@@ -167,7 +167,7 @@ The evals live in `agents/repo-auditor/evals` and are described in [its README](
 
 ## Known limitations
 
-- With `--allow-code-execution`, building and testing runs the audited code without isolation. The flag is off by default and is only for the maintainer's own repositories. Isolation is not planned in a milestone yet.
+- With `--allow-code-execution`, building and testing runs the audited code in containers: a copy of the repository, no variables, no credentials, no network except the package hosts for the restore. Limits of memory and processes are applied but their effect on a hostile project was not tested. Projects for Windows only and tests that start containers are `not verified`. `npm audit` (SEC-3) is not yet in a container. `--unsafe-host-execution` keeps the old behavior, without isolation.
 - Checks that read GitHub or vulnerability data can change between two runs on the same commit.
 - Only .NET and `kit-docs` repositories are covered.
 - Presence checks do not judge the quality of what they find.

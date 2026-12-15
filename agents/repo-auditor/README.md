@@ -70,10 +70,11 @@ repo-auditor audit https://github.com/owner/name --type app --no-llm --config ..
 | `--branch` | Branch to audit. Default: the default branch |
 | `--config` | Auditor configuration, kept outside the audited repository |
 | `--output` | Output folder, outside the audited repository |
-| `--allow-code-execution` | Builds, formats and tests the audited code. See the warning below |
+| `--allow-code-execution` | Builds, formats and tests the audited code, in containers. See the warning below |
+| `--unsafe-host-execution` | With `--allow-code-execution`, runs the code on this machine without isolation |
 | `--quiet` | No progress |
 
-> **Warning:** `--allow-code-execution` runs the audited code on your machine, without isolation. Use it only on your own repositories. Without it, COD-1, COD-2, TST-1, TST-4, SEC-3 and the build part of DOC-2 are `not verified`.
+> **Warning:** `--allow-code-execution` runs the audited code in containers: a copy of the repository and nothing else of your machine, and no network except the package hosts for the restore. It needs a running container engine. `--unsafe-host-execution` runs it on your machine without isolation: use it only on your own repositories. Without `--allow-code-execution`, or without a container engine and without `--unsafe-host-execution`, COD-1, COD-2, TST-1, TST-4, SEC-3 and the build part of DOC-2 are `not verified`.
 
 Exit codes: `0` audit completed, whatever the findings; `2` usage or configuration error; `3` audit incomplete because the secret scan could not be verified.
 

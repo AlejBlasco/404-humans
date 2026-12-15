@@ -21,6 +21,19 @@ public sealed class ContainerCodeRunner(
     private string? _proxyFolder;
     private bool _proxyReady;
 
+    /// <summary>Whether a container engine answers. Without one the audited code does not run.</summary>
+    public static bool EngineAvailable(IProcessRunner runner)
+    {
+        try
+        {
+            return runner.Run("docker", ["version", "--format", "{{.Server.Version}}"]).ExitCode == 0;
+        }
+        catch (ToolUnavailableException)
+        {
+            return false;
+        }
+    }
+
     public string Description => "in containers: restore through a proxy of the package hosts, no network afterwards";
 
     public ProcessResult Dotnet(CodeNetwork network, IReadOnlyList<string> arguments)

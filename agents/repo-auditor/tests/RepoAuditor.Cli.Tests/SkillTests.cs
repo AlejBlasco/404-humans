@@ -51,7 +51,7 @@ public partial class SkillTests
         Assert.Contains("Do not guess", body);
         Assert.Contains("Create nothing on GitHub", body);
         Assert.Contains("--allow-code-execution", body);
-        Assert.Contains("without isolation", body);
+        Assert.Contains("--unsafe-host-execution", body);
     }
 
     [Fact]

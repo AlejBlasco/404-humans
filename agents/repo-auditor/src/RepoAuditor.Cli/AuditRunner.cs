@@ -54,7 +54,7 @@ public sealed partial class AuditRunner(
             var identity = GitHubRepository.FromUrl(local is null ? options.Repository : git.OriginUrl(local));
 
             Func<IReadOnlyList<string>, BuildSession>? build = options.AllowCodeExecution
-                ? signals => NewBuild(git, mirror, options.Branch, Path.Combine(workspace, "audited-code"), snapshot, signals)
+                ? signals => NewBuild(git, mirror, options.Branch, Path.Combine(workspace, "audited-code"), snapshot, signals, options.UnsafeHostExecution)
                 : null;
             using var context = new AuditContext(
                 checklist.Execution, configuration, snapshot, clone, mirror, workspace, git, new GitHubClient(processes, identity), processes, build);
@@ -67,6 +67,11 @@ public sealed partial class AuditRunner(
             var available = checks(context);
             var reports = checklist.Checks.Select(d => Evaluate(d, available, snapshot, options.Type, errors)).ToList();
             var commit = git.HeadCommit(clone);
+            if (context.HowCodeRan is not null)
+            {
+                context.Observations.Add($"The audited code ran {context.HowCodeRan}.");
+            }
+
             var branch = git.Branch(clone);
             var answers = answersText is null ? null : ModelAnswers.Read(answersText, checklist, options.Type, snapshot, commit);
             if (answers is not null)
@@ -190,7 +195,7 @@ public sealed partial class AuditRunner(
     }
 
     private BuildSession NewBuild(
-        GitClient git, string mirror, string? branch, string folder, RepositorySnapshot snapshot, IReadOnlyList<string> signals)
+        GitClient git, string mirror, string? branch, string folder, RepositorySnapshot snapshot, IReadOnlyList<string> signals, bool unsafeHost)
     {
         _progress.Detail("cloning a copy to build");
         git.Clone(mirror, branch, folder);
@@ -204,7 +209,27 @@ public sealed partial class AuditRunner(
         }
 
         var testRuns = checklist.Checks.SelectMany(c => c.Thresholds).Where(t => t.Key == "runs").Select(t => t.Value).DefaultIfEmpty(1).Max();
-        return new BuildSession(processes, folder, targets, signals, _progress.Detail, testRuns);
+        ICodeRunner code;
+        if (unsafeHost)
+        {
+            code = new HostCodeRunner(processes, folder);
+        }
+        else
+        {
+            if (!ContainerCodeRunner.EngineAvailable(processes))
+            {
+                throw new ToolUnavailableException(
+                    "The audited code runs in containers, and no container engine is running. Start one, or pass --unsafe-host-execution to run the code on this machine without isolation.");
+            }
+
+            var packages = folder + "-packages";
+            var reports = folder + "-tests";
+            Directory.CreateDirectory(packages);
+            Directory.CreateDirectory(reports);
+            code = new ContainerCodeRunner(processes, checklist.Execution.Isolation, folder, packages, reports);
+        }
+
+        return new BuildSession(processes, folder, targets, signals, _progress.Detail, testRuns, code);
     }
 
     private int? Changes(GitClient git, string clone, RepositorySnapshot snapshot, IReadOnlyList<Evidence> evidence)

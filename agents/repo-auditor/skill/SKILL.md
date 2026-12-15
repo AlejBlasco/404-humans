@@ -15,7 +15,7 @@ Ask the user, in one message, to confirm all three. Do not guess any of them:
 - the branch (the default branch if the user has no preference),
 - the type: `app`, `desktop`, `library-cli` or `kit-docs`.
 
-Do not pass `--allow-code-execution` unless the user says the repository is their own and asks for it: it builds and runs the audited code on this machine without isolation.
+Do not pass `--allow-code-execution` unless the user asks for it: it builds and runs the audited code, in containers that cannot see this machine, and it needs a running container engine. Never pass `--unsafe-host-execution` on your own: it runs the code on this machine without isolation, and only the user can decide that, for a repository that is their own.
 
 ## 2. Prepare the evidence
 

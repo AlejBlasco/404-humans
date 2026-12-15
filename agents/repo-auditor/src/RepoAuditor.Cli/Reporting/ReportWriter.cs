@@ -119,11 +119,6 @@ public static class ReportWriter
             Line($"- Secret scan result excluded by the auditor: {Markup.Code(exclusion.Fingerprint)}. Reason: {Markup.Code(exclusion.Reason)}");
         }
 
-        if (results.AllowCodeExecution)
-        {
-            Line("- The audited code was built and run on this machine without isolation.");
-        }
-
         foreach (var error in results.Errors)
         {
             Line($"- Error: {Markup.Code(error)}");
