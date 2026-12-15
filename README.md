@@ -26,7 +26,7 @@ repo-auditor has script checks, model checks through an evidence bundle and vali
 
 - **Evals:** three synthetic repositories with seeded faults, run three times with two models, one of them not from Anthropic. Script checks match the expected results exactly. The model checks agreed with the expected result in 100% of the runs of one model and 92.9% of the other, on cases that were corrected after a first round. Agreement with a person's evaluation is not measured. See the [evals](agents/repo-auditor/evals/README.md).
 - **Self-audit:** this repository scores **98 of 100** as `library-cli`, with no P0 failure and no check `not verified`, with both models. The same model family wrote much of the code and judged it in one of the two runs. See the [self-audit](docs/self-audit.md).
-- Version 1.0.0 is not released yet ([milestone 1.0.0](docs/milestones/1.0.0.md)).
+- This is version 1.0.0 ([milestone 1.0.0](docs/milestones/1.0.0.md)).
 
 ## Sample report
 
@@ -41,7 +41,7 @@ Install from a checkout of this repository:
 ```bash
 cd agents/repo-auditor
 dotnet pack src/RepoAuditor.Cli --configuration Release --output packages
-dotnet tool install --global repo-auditor --version 0.2.0 --add-source packages
+dotnet tool install --global repo-auditor --version 1.0.0 --add-source packages
 ```
 
 Audit a repository without a model (script checks only, partial score):
