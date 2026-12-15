@@ -1,4 +1,5 @@
 using System.Text.Json;
+using RepoAuditor.Cli.Reporting;
 using RepoAuditor.Cli.Tools;
 using Xunit;
 
@@ -63,7 +64,7 @@ public sealed class CompareTests : IDisposable
         Assert.Contains("| Output tokens | 1000 | 1050 | +5% |", output);
         Assert.Contains("| Input tokens | 10 | 10 | 0% |", output);
         Assert.Contains("| Total tokens | 2110 | 2160 |", output);
-        Assert.Contains("| Tool version | 1.0.0 |", output);
+        Assert.Contains($"| Tool version | {Telemetry.Version} |", output);
         Assert.DoesNotContain("review it", output);
         Assert.True(output.IndexOf("Output tokens", StringComparison.Ordinal) < output.IndexOf("Input tokens", StringComparison.Ordinal));
     }

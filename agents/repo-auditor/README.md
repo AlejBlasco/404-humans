@@ -54,7 +54,7 @@ Pack and install from a local folder, from `agents/repo-auditor`:
 
 ```bash
 dotnet pack src/RepoAuditor.Cli --configuration Release --output packages
-dotnet tool install --global repo-auditor --version 1.0.0 --add-source packages
+dotnet tool install --global repo-auditor --version 2.0.0 --add-source packages
 ```
 
 Audit a repository:
