@@ -11,7 +11,7 @@ using RepoAuditor.Cli.Tools;
 
 namespace RepoAuditor.Cli;
 
-public sealed record Audit(AuditResults Results, IReadOnlyList<Draft> Issues, string? Bundle = null);
+public sealed record Audit(AuditResults Results, IReadOnlyList<Draft> Issues, string? Bundle = null, string CodeExecution = "none");
 
 public sealed partial class AuditRunner(
     ChecklistDefinition checklist,
@@ -106,10 +106,12 @@ public sealed partial class AuditRunner(
                 Math.Round(clock.Elapsed.TotalSeconds, 1),
                 errors.Select(Redactor.Clean).ToList(),
                 TokenUsage.None,
-                answers?.Model);
+                answers?.Model,
+                Guid.NewGuid().ToString());
 
             var issues = IssueProposal.Create(checklist, results, evidence => Changes(git, clone, snapshot, evidence));
-            return new Audit(results, issues, bundle);
+            var execution = context.HowCodeRan is null ? "none" : options.UnsafeHostExecution ? "host" : "container";
+            return new Audit(results, issues, bundle, execution);
         }
         finally
         {
@@ -117,7 +119,7 @@ public sealed partial class AuditRunner(
         }
     }
 
-    /// <summary>Writes results.json, report.md and the issue drafts, and returns the folder.</summary>
+    /// <summary>Writes results.json, report.md, the telemetry of the run and the issue drafts, and returns the folder.</summary>
     public string Write(AuditOptions options, Audit audit)
     {
         var local = LocalPath(options.Repository);
@@ -136,6 +138,7 @@ public sealed partial class AuditRunner(
 
         File.WriteAllText(Path.Combine(folder, "results.json"), audit.Results.ToJson());
         File.WriteAllText(Path.Combine(folder, "report.md"), ReportWriter.Write(checklist, audit.Results));
+        File.WriteAllText(Path.Combine(folder, Telemetry.FileName), Telemetry.Write(audit.Results, audit.CodeExecution));
         if (audit.Bundle is not null)
         {
             File.WriteAllText(Path.Combine(folder, "bundle.json"), audit.Bundle);

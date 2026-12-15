@@ -49,6 +49,7 @@ public static class Application
             output.WriteLine($"P0 failures: {results.Checks.Count(c => c is { Priority: "P0", Result: CheckResult.Fail })}");
             output.WriteLine($"Report: {Path.Combine(folder, "report.md")}");
             output.WriteLine($"Results: {Path.Combine(folder, "results.json")}");
+            output.WriteLine($"Telemetry: {Path.Combine(folder, Telemetry.FileName)} (local file, nothing is sent)");
             if (audit.Bundle is not null)
             {
                 output.WriteLine($"Evidence for the model: {Path.Combine(folder, "bundle.json")}");

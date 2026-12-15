@@ -45,9 +45,11 @@ public sealed record AuditResults(
     double DurationSeconds,
     IReadOnlyList<string> Errors,
     TokenUsage Tokens,
-    string? Model = null)
+    string? Model = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? RunId = null)
 {
     public const int CurrentSchemaVersion = 1;
+
 
     private static readonly JsonSerializerOptions Options = new()
     {

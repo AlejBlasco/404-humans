@@ -88,6 +88,7 @@
     "durationSeconds": { "type": "number", "minimum": 0 },
     "errors": { "type": "array", "items": { "type": "string" } },
     "model": { "type": ["string", "null"], "minLength": 1 },
+    "runId": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
     "tokens": {
       "type": "object",
       "additionalProperties": false,

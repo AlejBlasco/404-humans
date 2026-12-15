@@ -93,10 +93,11 @@ public class ProgressTests
             Application.Run(
                 ["audit", repository.Path, "--type", "kit-docs", "--no-llm", "--output", folder.Path],
                 new ProcessRunner(), output, new StringWriter(), interactive);
-            // The time and the duration differ between any two runs.
+            // The time, the duration and the identifier differ between any two runs.
             var results = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(folder.Path, "results.json")))!.AsObject();
             results.Remove("startedAtUtc");
             results.Remove("durationSeconds");
+            results.Remove("runId");
             var report = string.Join('\n', File.ReadAllLines(Path.Combine(folder.Path, "report.md"))
                 .Where(l => !l.Contains("Duration", StringComparison.OrdinalIgnoreCase) && !l.Contains("Started", StringComparison.OrdinalIgnoreCase)));
             return (output.ToString(), report, results.ToJsonString());

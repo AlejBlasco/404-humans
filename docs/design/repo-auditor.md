@@ -23,7 +23,7 @@ repo-auditor audit <repository> --type <app|desktop|library-cli|kit-docs> [--no-
 1. Clone the repository from scratch (a mirror for history, a working copy with `core.autocrlf=false`) and record the commit. Checks that execute code use a second working copy.
 2. Run the script checks. Each one returns a result and its evidence.
 3. Compute the score from `checklist.yaml`.
-4. Write `results.json`, `report.md` and the issue proposal from templates.
+4. Write `results.json`, `report.md`, `telemetry.otlp.json` and the issue proposal from templates. The telemetry is a local file with no exporter ([ADR 0012](../adr/0012-local-telemetry-and-usage.md)).
 
 Nothing is created on GitHub.
 

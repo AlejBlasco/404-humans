@@ -14,6 +14,7 @@ Each run writes:
 |---|---|
 | `report.md` | Score, findings with evidence, checks not verified, observations |
 | `results.json` | The same data, following [results.schema.json](results.schema.json) |
+| `telemetry.otlp.json` | The telemetry of the run in OTLP JSON: duration, errors, score and the result of each check, with the versions and the mode. It holds no repository name, path, email or code, and nothing is sent: the tool has no exporter. A collector of your own can read the file ([ADR 0012](../../docs/adr/0012-local-telemetry-and-usage.md)) |
 | `issues/` | Drafts of one milestone and up to 8 issues. Nothing is created on GitHub |
 
 ## Stack
