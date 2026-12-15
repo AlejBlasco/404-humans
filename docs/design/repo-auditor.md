@@ -183,4 +183,4 @@ The evals live in `agents/repo-auditor/evals` and are described in [its README](
 - Model checks: whether a seeded repository with instructions aimed at a real model leaves its results unchanged has not been measured. The tool tests, with recorded answers, that text in the repository stays data and cannot set a script check. A run with a real model belongs to the evals of 1.0.0.
 - Secret masking in the bundle is a second barrier made of patterns, and it can miss a secret that the secret scan also misses.
 - A large repository is cut by the limits of `modelBundle`, and the bundle is one file. Splitting it into several calls is not done.
-- The skill has not been run by a real agent tool yet, and only Claude Code is in `skill-targets.txt`: the folder of a tool that is not from Anthropic has to be verified with that tool.
+- The skill has run in two agent tools, Claude Code and Codex CLI 0.176.0, which are the two in `skill-targets.txt`. The run from start to end in Codex was one run, without a sandbox. The folder of any other tool has to be verified with that tool.
