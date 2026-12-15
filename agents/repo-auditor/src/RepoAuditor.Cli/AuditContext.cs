@@ -17,7 +17,7 @@ public sealed class AuditContext(
     GitClient git,
     GitHubClient gitHub,
     IProcessRunner processes,
-    Func<IReadOnlyList<string>, BuildSession>? build)
+    Func<IReadOnlyList<string>, BuildSession>? build) : IDisposable
 {
     private BuildSession? _session;
 
@@ -42,6 +42,12 @@ public sealed class AuditContext(
     public IProcessRunner Processes => processes;
 
     public bool CodeExecutionAllowed => build is not null;
+
+    /// <summary>How the audited code ran, or null when it did not run.</summary>
+    public string? HowCodeRan => _session?.HowItRuns;
+
+    /// <summary>Stops whatever the session started to run the audited code.</summary>
+    public void Dispose() => _session?.Dispose();
 
     public List<string> Observations { get; } = [];
 

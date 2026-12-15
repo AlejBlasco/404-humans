@@ -26,13 +26,20 @@ public sealed partial class BuildSession(
     IReadOnlyList<string> targets,
     IReadOnlyList<string> environmentSignals,
     Action<string>? progress = null,
-    int plannedTestRuns = 1)
+    int plannedTestRuns = 1,
+    ICodeRunner? codeRunner = null) : IDisposable
 {
+    private readonly ICodeRunner _code = codeRunner ?? new HostCodeRunner(runner, clone);
     private readonly List<TestRun> _runs = [];
+    private readonly Dictionary<string, ProcessResult> _restores = [];
     private BuildReport? _build;
     private ToolUnavailableException? _buildFailure;
     private ToolUnavailableException? _testFailure;
-    private bool _restored;
+
+    /// <summary>How the code ran, for the report.</summary>
+    public string HowItRuns => _code.Description;
+
+    public void Dispose() => _code.Dispose();
 
     public bool HasTargets => targets.Count > 0;
 
@@ -69,7 +76,11 @@ public sealed partial class BuildSession(
         var succeeded = true;
         foreach (var target in targets)
         {
-            var result = Dotnet("build", target, "--configuration", "Release", "--no-incremental");
+            // The restore comes first and alone: it is the only step that needs the package hosts.
+            var restore = Restore(target);
+            var result = restore.ExitCode == 0
+                ? Dotnet(CodeNetwork.None, "build", target, "--no-restore", "--configuration", "Release", "--no-incremental")
+                : restore;
             RequireEnvironment(result);
             foreach (Match match in DiagnosticPattern().Matches(result.Output))
             {
@@ -90,7 +101,6 @@ public sealed partial class BuildSession(
             }
         }
 
-        _restored = succeeded;
         return new BuildReport(succeeded, Sorted(warnings), Sorted(errors));
     }
 
@@ -101,7 +111,12 @@ public sealed partial class BuildSession(
         var changes = new HashSet<Diagnostic>();
         foreach (var target in targets)
         {
-            var result = Dotnet("format", target, "--verify-no-changes");
+            if (Restore(target).ExitCode != 0)
+            {
+                throw new ToolUnavailableException("Packages could not be restored, so the formatter could not run.");
+            }
+
+            var result = Dotnet(CodeNetwork.None, "format", target, "--no-restore", "--verify-no-changes");
             RequireEnvironment(result);
             if (result.ExitCode == 0)
             {
@@ -153,16 +168,13 @@ public sealed partial class BuildSession(
         var found = new HashSet<VulnerablePackage>();
         foreach (var target in targets)
         {
-            if (!_restored)
+            if (Restore(target).ExitCode != 0)
             {
-                var restore = Dotnet("restore", target);
-                if (restore.ExitCode != 0)
-                {
-                    throw new ToolUnavailableException("Packages could not be restored, so they could not be checked.");
-                }
+                throw new ToolUnavailableException("Packages could not be restored, so they could not be checked.");
             }
 
-            var result = Dotnet("list", target, "package", "--vulnerable", "--include-transitive", "--format", "json");
+            // The vulnerability data comes from the package feed, so this step needs the package hosts too.
+            var result = Dotnet(CodeNetwork.PackageHosts, "list", target, "package", "--vulnerable", "--include-transitive", "--format", "json");
             if (result.ExitCode != 0)
             {
                 throw new ToolUnavailableException($"The package list failed with exit code {result.ExitCode}.");
@@ -250,8 +262,13 @@ public sealed partial class BuildSession(
         for (var t = 0; t < targets.Count; t++)
         {
             var folder = Path.Combine(clone + "-tests", $"run{index}-{t}");
-            string[] arguments = ["test", targets[t], "--configuration", "Release", "--logger", "trx", "--results-directory", folder];
-            var result = Dotnet(index == 0 ? arguments : [.. arguments, "--no-build"]);
+            if (Restore(targets[t]).ExitCode != 0)
+            {
+                throw new ToolUnavailableException("Packages could not be restored, so the tests could not run.");
+            }
+
+            string[] arguments = ["test", targets[t], "--no-restore", "--configuration", "Release", "--logger", "trx", "--results-directory", _code.ReportsPath(folder)];
+            var result = Dotnet(CodeNetwork.None, index == 0 ? arguments : [.. arguments, "--no-build"]);
             RequireEnvironment(result);
             succeeded &= result.ExitCode == 0;
 
@@ -294,7 +311,18 @@ public sealed partial class BuildSession(
         });
     }
 
-    private ProcessResult Dotnet(params string[] arguments) => runner.Run("dotnet", arguments, clone);
+    private ProcessResult Dotnet(CodeNetwork network, params string[] arguments) => _code.Dotnet(network, arguments);
+
+    /// <summary>Restores once per target. A failure is kept, so that the caller reports it as the build would.</summary>
+    private ProcessResult Restore(string target)
+    {
+        if (!_restores.TryGetValue(target, out var result))
+        {
+            _restores[target] = result = Dotnet(CodeNetwork.PackageHosts, "restore", target);
+        }
+
+        return result;
+    }
 
     private void RequireTargets()
     {

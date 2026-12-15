@@ -56,7 +56,7 @@ public sealed partial class AuditRunner(
             Func<IReadOnlyList<string>, BuildSession>? build = options.AllowCodeExecution
                 ? signals => NewBuild(git, mirror, options.Branch, Path.Combine(workspace, "audited-code"), snapshot, signals)
                 : null;
-            var context = new AuditContext(
+            using var context = new AuditContext(
                 checklist.Execution, configuration, snapshot, clone, mirror, workspace, git, new GitHubClient(processes, identity), processes, build);
             if (identity is not null)
             {
