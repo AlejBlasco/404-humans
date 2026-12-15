@@ -1,6 +1,6 @@
 # ADR 0011: Run the audited code in containers
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-15
 - **Deciders:** repository maintainer
 
