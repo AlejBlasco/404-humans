@@ -42,6 +42,8 @@ public sealed record AuditOptions(
         repo-auditor usage <output folder> --source <file> [--session <id>]
                                     Adds the tokens that the host tool measured to an audit that already ran.
                                     See 'repo-auditor usage --help'.
+        repo-auditor compare <earlier output folder> <later output folder>
+                                    Compares the tokens, duration and score of two audits.
 
         Exit codes: 0 audit completed, 2 usage or configuration error,
         3 audit incomplete because the secret scan could not be verified.
@@ -51,7 +53,7 @@ public sealed record AuditOptions(
     {
         if (arguments.Count == 0 || arguments[0] != "audit")
         {
-            throw new UsageException("The commands are 'audit' and 'usage'.");
+            throw new UsageException("The commands are 'audit', 'usage' and 'compare'.");
         }
 
         string? repository = null, type = null, branch = null, configuration = null, output = null, answers = null;

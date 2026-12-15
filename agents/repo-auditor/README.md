@@ -99,6 +99,14 @@ repo-auditor usage <output folder> --source <file> [--session <id>]
 
 The source is a `usage.json` with a source that is not the model's own report and an attribution, the output of `claude -p --output-format json`, or an OTLP metrics export of Claude Code (use `--session` when it holds more than one session). Only the figures, the model and the session are read. The default attributes of that export carry your email, user, account and organization, and none of them is stored or printed. The command sets the tokens in `results.json`, the consumption line of the report and the metrics `repo_auditor.tokens` and `repo_auditor.cost` of the telemetry, and changes nothing else. The cost is indicative: under a subscription it is not an invoice. An estimate is kept apart and never counted as measured tokens. A run with `--no-llm` has no tokens and the command refuses it. Running it again replaces the figures instead of adding them.
 
+To compare the tokens per audit of two versions, with the output tokens apart:
+
+```
+repo-auditor compare <earlier output folder> <later output folder>
+```
+
+It prints the tool version, checklist version, score, duration and tokens of both runs with the change in percent, and flags a rise of the output tokens of more than 10% for review, as the evals do. A run without tokens says `not available`. Runs of different models are not a ranking, and the command says so. The skill tells the agent not to write token figures itself: only what the host tool measured is a source.
+
 ### Skill and install scripts
 
 From a clone of the repository, `install.sh` (Linux and macOS) or `install.ps1` (Windows) installs the tool with `dotnet tool`, replacing an installed one even when the version is the same, and copies [`skill/SKILL.md`](skill/SKILL.md) to the skills folder of each supported agent tool. No marketplace and no vendor command is used.

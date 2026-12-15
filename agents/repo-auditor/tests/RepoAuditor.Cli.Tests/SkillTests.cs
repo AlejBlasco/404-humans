@@ -64,6 +64,8 @@ public partial class SkillTests
         Assert.Contains("copied code", body);
         Assert.Contains("the number of P0 failures", body);
         Assert.Contains("the path of `report.md`", body);
+        Assert.Contains("repo-auditor usage", body);
+        Assert.Contains("Never write token figures yourself", body);
     }
 
     [Fact]

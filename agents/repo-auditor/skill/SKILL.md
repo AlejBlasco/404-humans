@@ -50,6 +50,9 @@ Reply in 5 lines at most, with no preamble and without repeating the report:
 
 - the score out of 100, and whether it is partial,
 - the number of P0 failures,
-- the path of `report.md`.
+- the path of `report.md`,
+- that the tokens are not recorded: after this session, `repo-auditor usage <folder> --source <file>` adds what the host tool measured.
+
+Never write token figures yourself, not even an estimate of your own use: only the host tool's measure is a source.
 
 The folder `issues/` holds drafts of issues. Create nothing on GitHub, and do not offer to, unless the user asks for it and approves each issue.

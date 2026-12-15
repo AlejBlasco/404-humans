@@ -16,6 +16,17 @@ public static class Application
     public static int Run(
         IReadOnlyList<string> arguments, IProcessRunner processes, TextWriter output, TextWriter error, bool interactive = false)
     {
+        if (arguments.Count > 0 && arguments[0] == "compare")
+        {
+            if (arguments.Contains("--help") || arguments.Contains("-h"))
+            {
+                output.WriteLine(CompareCommand.Usage);
+                return Completed;
+            }
+
+            return CompareCommand.Run(arguments, output, error);
+        }
+
         if (arguments.Count > 0 && arguments[0] == "usage")
         {
             if (arguments.Contains("--help") || arguments.Contains("-h"))
