@@ -6,7 +6,7 @@ Reviewing a repository by hand takes hours, and two reviews of the same commit r
 
 ## Solution
 
-A command line tool that audits a repository against a fixed [checklist](checklist.yaml) of 36 checks. Release 0.2.0 runs without a model: scripts decide 19 checks and part of 5 more, and the other 12 are reported as `not verified`. The score is therefore **partial**, and the report and the output show next to it the maximum reachable in the mode of the run.
+A command line tool that audits a repository against a fixed [checklist](checklist.yaml) of 36 checks. Scripts decide 19 checks and part of 5 more, and a model judges the other 12 from an evidence bundle (see [Model checks](#model-checks)). Without a model (`--no-llm`) those 12 are reported as `not verified`, the score is **partial**, and the report and the output show next to it the maximum reachable in the mode of the run.
 
 Each run writes:
 

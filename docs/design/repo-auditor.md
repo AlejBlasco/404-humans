@@ -177,7 +177,7 @@ The evals live in `agents/repo-auditor/evals` and are described in [its README](
 - SEC-1 depends on the default rules of `gitleaks`, which also skip some paths such as lock files.
 - GitHub checks read the hosted repository, which can be ahead of the audited commit.
 - The `npm audit` part of SEC-3 has no test and has not been run against a real project.
-- No real repository of type `desktop`, `library-cli` or `kit-docs` has been audited yet.
+- No real repository of type `desktop` or `kit-docs` has been audited yet. `library-cli` has been audited only on this repository ([self-audit](../self-audit.md)).
 - Checks that execute code have been run on Linux only against the seeded test projects.
 - A test failure whose message matches a missing service, such as a refused connection, gives `not verified`. It can hide a real failure, but never reports it as passed.
 - Model checks: whether a seeded repository with instructions aimed at a real model leaves its results unchanged has not been measured. The tool tests, with recorded answers, that text in the repository stays data and cannot set a script check. A run with a real model belongs to the evals of 1.0.0.

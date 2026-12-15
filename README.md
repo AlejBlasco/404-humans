@@ -18,15 +18,19 @@ Agents that let scripts decide everything a script can decide, and keep the mode
 
 | Agent | What it does |
 |---|---|
-| [repo-auditor](agents/repo-auditor/README.md) | Audits a repository against a fixed checklist. Release 0.2.0 runs without a model, so its score is partial |
+| [repo-auditor](agents/repo-auditor/README.md) | Audits a repository against a fixed checklist: scripts decide what they can and your agent tool judges the rest |
 
 ## Status
 
-repo-auditor runs without a model, so **its score is partial**: checks that need judgement are reported as `not verified` and count as not passed. **The evals and the self-audit are still pending** ([milestone 1.0.0](docs/milestones/1.0.0.md)): there is no measurement yet of how often the agent misses or invents a finding.
+repo-auditor has script checks, model checks through an evidence bundle and validated answers, a skill and install scripts, evals and a self-audit. Without a model (`--no-llm`) the score is **partial**: the checks that need judgement are `not verified` and count as not passed.
+
+- **Evals:** three synthetic repositories with seeded faults, run three times with two models, one of them not from Anthropic. Script checks match the expected results exactly. The model checks agreed with the expected result in 100% of the runs of one model and 92.9% of the other, on cases that were corrected after a first round. Agreement with a person's evaluation is not measured. See the [evals](agents/repo-auditor/evals/README.md).
+- **Self-audit:** this repository scores **98 of 100** as `library-cli`, with no P0 failure and no check `not verified`, with both models. The same model family wrote much of the code and judged it in one of the two runs. See the [self-audit](docs/self-audit.md).
+- Version 1.0.0 is not released yet ([milestone 1.0.0](docs/milestones/1.0.0.md)).
 
 ## Sample report
 
-[An audit of this repository](docs/sample-report.md) at commit `44abe11`, before it had a license, without a model and without code execution. The secret scan could not run on that machine, so the report is marked incomplete.
+[An audit of this repository](docs/sample-report.md) at commit `c4c4d26`, with a model and code execution: 98 of 100, one failure (GIT-3), no P0 failure.
 
 ## Quick start: repo-auditor
 
@@ -40,11 +44,13 @@ dotnet pack src/RepoAuditor.Cli --configuration Release --output packages
 dotnet tool install --global repo-auditor --version 0.2.0 --add-source packages
 ```
 
-Audit a repository:
+Audit a repository without a model (script checks only, partial score):
 
 ```bash
 repo-auditor audit https://github.com/owner/name --type app --no-llm
 ```
+
+To audit with a model, run `install.ps1` (Windows) or `install.sh` (Linux and macOS) from `agents/repo-auditor`. It installs the tool and its skill for your agent tool, and the skill runs the audit. See [model checks](agents/repo-auditor/README.md#model-checks) and [skill and install scripts](agents/repo-auditor/README.md#skill-and-install-scripts).
 
 > **Warning:** `--allow-code-execution` runs the audited code on your machine, without isolation. Use it only on your own repositories.
 
@@ -62,7 +68,7 @@ Decisions are recorded as [ADRs](docs/adr/). To understand repo-auditor, start w
 
 ## Limitations
 
-repo-auditor gives a partial score without a model, covers only .NET and documentation repositories, and runs the audited code without isolation when code execution is allowed. The full list is in its [known limitations](docs/design/repo-auditor.md#known-limitations).
+repo-auditor gives a partial score without a model, covers only .NET and documentation repositories, and runs the audited code without isolation when code execution is allowed. Model checks depend on the model: a different model or a changed checklist or prompt needs the evals to be run again. The full list is in its [known limitations](docs/design/repo-auditor.md#known-limitations).
 
 ## License
 
