@@ -2,3 +2,4 @@
 # A leading ~ is the home folder. A tool is used only when the parent of its folder exists, so a tool that is not installed is skipped.
 # Add another tool with --skill-folder <path>, or a line here after checking where that tool reads skills from.
 claude-code=~/.claude/skills
+codex=~/.codex/skills

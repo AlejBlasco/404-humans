@@ -61,6 +61,31 @@ Limits of this result:
 
 Commit `9703df6`, with the tool installed from that commit, `--allow-code-execution` and a running Docker, with `claude-sonnet-5-5`. **Score: 98 of 100, not partial.** No P0 failure and no check `not verified`: SEC-4 passes, and GIT-3 is the only failure. [#28](https://github.com/AlejBlasco/404-humans/issues/28) is closed. The bundle of every check was compared with the one of the 10 December run and the answers were kept, with the commit changed; the cited lines are the same.
 
+## Run on `master` with a second model (10 December 2026)
+
+Commit `c4c4d26`, `--allow-code-execution`, a running Docker, and the model checks judged by `gpt-6-luna` in Codex CLI 0.176.0 on a free ChatGPT plan, a model that is not from Anthropic. **Score: 98 of 100, not partial.** No P0 failure and no check `not verified`; the 12 model checks pass and GIT-3 is the only failure. The result is the same as with `claude-sonnet-5-5`.
+
+How it ran: `repo-auditor` was started by hand to write the bundle and to score the answers. Codex only did the judging step, in a new session with its sandbox limited to a folder that held `bundle.json` and `answers.schema.json`. The skill is installed in Codex and is found there (`~/.codex/skills`).
+
+The judging step used 465,941 input tokens (413,440 cached) and 5,019 output tokens (2,465 for reasoning), in 132 s, as reported by `codex exec --json`. Cost is not shown by the tool.
+
+## Run from start to end in Codex (15 December 2026)
+
+Commit `c4c4d26` on `master`, `--allow-code-execution`, a running Docker, the same auditor configuration, in a new session of Codex CLI 0.176.0 with `gpt-6-luna` and no sandbox, on a free ChatGPT plan. The skill ran the whole audit by itself: it started `repo-auditor`, wrote the answers and scored them. **Score: 98 of 100, not partial.** No P0 failure and no check `not verified`; the 12 model checks pass and GIT-3 is the only failure. The result is the same as with `claude-sonnet-5-5` and as in the step-by-step run above.
+
+A first attempt in a session with the default sandbox could not reach GitHub, produced no bundle and no score, and was repeated without the sandbox. That attempt used 81,244 tokens and is not counted below.
+
+Tokens of the session, from the session record of Codex (`~/.codex/sessions`): input 3,722,118 (3,636,555 cached), output 13,013 (4,855 for reasoning). The tool reports `0` for its own token fields, because it does not measure them. The audit tool took 677 s for its two runs, and the session lasted about 27 min. Cost is not shown by the tool.
+
+Limits of this run:
+
+- `gitleaks` and `npm` were not on the path; the secret scan ran in Docker.
+- The model name in `results.json` (`GPT-6 (Codex)`) is what the model wrote. The name `gpt-6-luna` comes from the session record.
+- It ran without a sandbox, with the approvals bypassed, on a repository of the maintainer.
+- One run, not three, and the answers were not compared with a person's judgement.
+
+Both models passing all 12 checks says the evidence is enough for both. It does not say that both judge well: the weakest judgements of the first run (TST-3, ARQ-2) were not checked by a person.
+
 ## Next run
 
 After a change of the checklist, a script check, the bundle or the answer rules, or of the model, in a new session as above.

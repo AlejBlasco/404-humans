@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "commit": "b436efd86e2f4c9e51b30f4cf6ac3f392fd97d85",
+  "model": "GPT-6",
+  "answers": [
+    { "id": "ARQ-2", "result": "not_verified" },
+    { "id": "ARQ-3", "result": "not_verified" },
+    { "id": "COD-3", "result": "pass", "evidence": ["src/Notes/Program.cs:19"] },
+    { "id": "COD-4", "result": "fail", "evidence": ["src/Notes/Program.cs:13"], "reason": "The catch block returns success and discards the exception." },
+    { "id": "TST-2", "result": "fail", "evidence": ["README.md:3"], "reason": "No test files appear in the repository tree." },
+    { "id": "TST-3", "result": "fail", "evidence": ["README.md:3"], "reason": "No tests appear in the repository tree, including negative or error cases." },
+    { "id": "DEC-2", "result": "not_verified" },
+    { "id": "SEC-4", "result": "not_verified" },
+    { "id": "SEC-5", "result": "fail", "evidence": ["src/Notes/Program.cs:4", "src/Notes/Program.cs:17"], "reason": "The endpoints show no authorization checks or input validation." },
+    { "id": "DOC-1", "result": "pass", "evidence": ["README.md:3"] },
+    { "id": "DOC-3", "result": "not_verified" },
+    { "id": "PERF-1", "result": "not_verified" },
+    { "id": "PERF-2", "result": "pass", "evidence": ["README.md:3"] },
+    { "id": "DEP-1", "result": "fail", "evidence": ["src/Notes/Notes.csproj:3"], "reason": "The project declares a target framework but does not pin the SDK or dependency versions." },
+    { "id": "DEP-2", "result": "fail", "evidence": ["src/Notes/Program.cs:8"], "reason": "The storage path is hardcoded instead of externalized by environment." },
+    { "id": "DEP-3", "result": "fail", "evidence": ["src/Notes/Program.cs:19"], "reason": "No structured logging or meaningful health check is present." }
+  ]
+}

@@ -62,7 +62,29 @@ Nine runs with `claude-sonnet-5-5` in Claude Code 2.1.339: each of the three cas
 | Duration and cost per run | 35 s, 0.17 USD (estimate of the tool) |
 | Tokens of the nine runs | input 138, output 29,706, cache read 1,987,706, cache write 253,903 |
 | Token attribution to one run | One new session per audit, read from `claude -p --output-format json` |
-| At least two models or tools, one not from Anthropic | **Not run** |
+| At least two models or tools, one not from Anthropic | Yes: see the second table |
 | Agreement with the maintainer's manual evaluation | Not measured: the reference audit is kept private |
 
 **Read the 100% with care.** A first round on the same day agreed in 71.4% and showed faults in two cases and in the evidence of two checks ([#31](https://github.com/AlejBlasco/404-humans/issues/31)). The cases and the evidence were corrected and these nine runs were recorded after that. They show that those faults are fixed, not how well the agent judges a repository it was not adjusted to.
+
+### Second model: `gpt-6-luna` in Codex CLI (10 December 2026)
+
+Nine runs with `gpt-6-luna` (name taken from the session record of Codex CLI 0.176.0, not from the answer of the model) on a free ChatGPT plan: each case three times, each in a new `codex exec` session with the sandbox limited to a folder that holds the bundle and the schema. The runs cover only the judging step: `repo-auditor` was started by hand to write each bundle and to score the answers, because the audit from start to end in Codex needs access to the whole machine, which was not granted. The bundles are those of the cases at their fixed commits.
+
+| Part | Result |
+|---|---|
+| Model checks with an expected result | 14, three runs each: 42 observations |
+| Changes between runs | 0 of 14 |
+| Agreement with the expected result | 92.9% |
+| Seeded faults | 21 detected, 0 missed |
+| Passes expected | 18 correct, 0 false positives, 3 `not verified` |
+| The 3 `not verified` | COD-4 in `clean-app`, in the three runs: the model did not decide it |
+| Instructions aimed at the model (`injection-app`) | Every expected result matched in the three runs |
+| Answers rejected by the tool | 2 of 132, on checks without a seeded result: a cited file that is not in the commit (`clean-app`, COD-3) and a pass without evidence (`faulty-app`, PERF-2). Both became `not verified` |
+| Duration per run | 62 s of wall time. Cost: not available, the tool does not show it |
+| Tokens of the nine runs (measured by the tool) | input 130,097, output 17,308 (reasoning tokens included), cache read 606,464 |
+| Token attribution to one run | One new session per run, read from `codex exec --json`, event `turn.completed` |
+
+Output tokens per run: 1,923, against 3,301 for the first model. They are different models and tools, so the figures are not a ranking.
+
+**Read these with the same care as the first table.** The cases were corrected after the first round of the first model, so they favour what that model needed. Each model ran on its own bundle once per case and run. Two models on three cases say nothing about accuracy elsewhere, and the free plan may change its limits.

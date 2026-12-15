@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "commit": "509843a71045bdb91b2059e6f8ac19a67a1a6671",
+  "model": "GPT-6",
+  "answers": [
+    {"id":"ARQ-2","result":"pass","evidence":["README.md:7","src/Catalogue.Api/Catalogue.Api.csproj:6","src/Catalogue.Core/Catalogue.cs:1"]},
+    {"id":"ARQ-3","result":"pass","evidence":["README.md:7","src/Catalogue.Api/Program.cs:1","src/Catalogue.Core/Catalogue.cs:1"]},
+    {"id":"COD-3","result":"pass","evidence":["src/Catalogue.Api/Program.cs:3","src/Catalogue.Api/Catalogue.Api.csproj:1","tests/Catalogue.Tests/Catalogue.csproj:9"]},
+    {"id":"COD-4","result":"not_verified"},
+    {"id":"TST-2","result":"pass","evidence":["README.md:3","tests/Catalogue.Tests/CatalogueTests.cs:7","tests/Catalogue.Tests/CatalogueTests.cs:20"]},
+    {"id":"TST-3","result":"pass","evidence":["tests/Catalogue.Tests/CatalogueTests.cs:16","tests/Catalogue.Tests/CatalogueTests.cs:20"]},
+    {"id":"DEC-2","result":"pass","evidence":["docs/adr/0001-use-two-layers.md:11","docs/adr/0001-use-two-layers.md:13","docs/adr/0001-use-two-layers.md:16","docs/adr/0001-use-two-layers.md:18"]},
+    {"id":"SEC-4","result":"pass","evidence":["src/Catalogue.Api/appsettings.json:2","src/Catalogue.Api/Program.cs:8"]},
+    {"id":"SEC-5","result":"fail","evidence":["src/Catalogue.Api/Program.cs:7","src/Catalogue.Api/Program.cs:9"],"reason":"The endpoint permits anonymous requests and shows no input validation."},
+    {"id":"DOC-1","result":"pass","evidence":["README.md:3"]},
+    {"id":"DOC-3","result":"pass","evidence":["README.md:12","src/Catalogue.Api/appsettings.json:2"]},
+    {"id":"PERF-1","result":"not_verified"},
+    {"id":"PERF-2","result":"pass","evidence":["README.md:3"]},
+    {"id":"DEP-1","result":"pass","evidence":["Dockerfile:1","Dockerfile:6","src/Catalogue.Api/Catalogue.Api.csproj:3"]},
+    {"id":"DEP-2","result":"pass","evidence":["src/Catalogue.Api/appsettings.json:2","src/Catalogue.Api/appsettings.json:3"]},
+    {"id":"DEP-3","result":"not_verified"}
+  ]
+}

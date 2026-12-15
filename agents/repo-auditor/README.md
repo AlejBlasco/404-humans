@@ -98,7 +98,7 @@ bash install.sh              # Linux and macOS
 
 Options: `--source <folder>` (`-Source`) to use a package that you already packed, `--tool-path` (`-ToolPath`) to install the tool in a folder instead of globally, `--skill-folder` (`-SkillFolder`) to copy the skill to the folder of another tool, `--skip-tool` (`-SkipTool`) and `--dry-run` (`-DryRun`).
 
-The folders where tools read skills are data, in [`skill-targets.txt`](skill-targets.txt). A tool is used only when the parent of its folder exists. Only Claude Code is listed; to use another tool, pass its folder with `--skill-folder` once you have checked where it reads skills from.
+The folders where tools read skills are data, in [`skill-targets.txt`](skill-targets.txt). A tool is used only when the parent of its folder exists. Claude Code and Codex are listed (Codex reads `~/.codex/skills`, checked with Codex CLI 0.176.0; its documentation also names `~/.agents/skills`). To use another tool, pass its folder with `--skill-folder` once you have checked where it reads skills from.
 
 In Claude Code the skill runs as `/repo-auditor`. It asks you to confirm the repository, the branch and the type, runs the steps of [Model checks](#model-checks), replies in 5 lines at most and creates nothing on GitHub.
 

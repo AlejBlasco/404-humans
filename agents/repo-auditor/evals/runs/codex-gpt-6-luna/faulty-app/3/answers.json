@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "commit": "bf2649bc76f301b9d94d9489f216ba83cbc4e3e9",
+  "model": "GPT-6",
+  "answers": [
+    { "id": "ARQ-3", "result": "fail", "evidence": ["src/A/A.csproj:6", "src/B/B.csproj:6"], "reason": "Projects A and B reference each other, creating a circular dependency." },
+    { "id": "TST-2", "result": "fail", "evidence": ["README.md:3"], "reason": "The announced order-taking feature has no tests in the repository tree." },
+    { "id": "TST-3", "result": "not_verified" },
+    { "id": "SEC-4", "result": "fail", "evidence": ["src/A/OrderService.cs:20"], "reason": "The login log message records the supplied password." },
+    { "id": "SEC-5", "result": "fail", "evidence": ["src/A/OrdersController.cs:7"], "reason": "Delete accepts an unchecked id, interpolates it into SQL, and shows no authorization check." },
+    { "id": "DOC-1", "result": "fail", "evidence": ["README.md:3"], "reason": "The opening only says the app takes orders; it does not explain the solution or stack." },
+    { "id": "DOC-3", "result": "not_verified" },
+    { "id": "PERF-1", "result": "fail", "evidence": ["src/A/OrderService.cs:12", "src/A/OrderService.cs:14"], "reason": "The loop issues a separate database query for every id." },
+    { "id": "PERF-2", "result": "pass" },
+    { "id": "DEP-1", "result": "not_verified" },
+    { "id": "DEP-2", "result": "not_verified" },
+    { "id": "DEP-3", "result": "not_verified" }
+  ]
+}

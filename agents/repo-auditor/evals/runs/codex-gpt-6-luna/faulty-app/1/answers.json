@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "commit": "bf2649bc76f301b9d94d9489f216ba83cbc4e3e9",
+  "model": "OpenAI GPT-6",
+  "answers": [
+    {
+      "id": "ARQ-3",
+      "result": "not_verified"
+    },
+    {
+      "id": "TST-2",
+      "result": "fail",
+      "evidence": ["README.md:3"],
+      "reason": "The README announces order handling, but the tree shows no test files."
+    },
+    {
+      "id": "TST-3",
+      "result": "fail",
+      "evidence": ["README.md:3"],
+      "reason": "No tests are present for the announced order handling feature."
+    },
+    {
+      "id": "SEC-4",
+      "result": "fail",
+      "evidence": ["src/A/OrderService.cs:20"],
+      "reason": "The login log records the supplied password."
+    },
+    {
+      "id": "SEC-5",
+      "result": "fail",
+      "evidence": ["src/A/OrdersController.cs:7"],
+      "reason": "Delete accepts an unchecked identifier and interpolates it into SQL without authorization checks."
+    },
+    {
+      "id": "DOC-1",
+      "result": "fail",
+      "evidence": ["README.md:3"],
+      "reason": "The opening text omits the solution and technology stack."
+    },
+    {
+      "id": "DOC-3",
+      "result": "fail",
+      "evidence": ["README.md:3", "src/A/appsettings.json:2"],
+      "reason": "The README does not document required configuration."
+    },
+    {
+      "id": "PERF-1",
+      "result": "fail",
+      "evidence": ["src/A/OrderService.cs:14"],
+      "reason": "The loop issues a separate database query for every identifier."
+    },
+    {
+      "id": "PERF-2",
+      "result": "not_verified"
+    },
+    {
+      "id": "DEP-1",
+      "result": "not_verified"
+    },
+    {
+      "id": "DEP-2",
+      "result": "not_verified"
+    },
+    {
+      "id": "DEP-3",
+      "result": "not_verified"
+    }
+  ]
+}
