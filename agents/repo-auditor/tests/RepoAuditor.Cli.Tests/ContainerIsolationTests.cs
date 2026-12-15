@@ -1,3 +1,4 @@
+using RepoAuditor.Cli.Checklist;
 using RepoAuditor.Cli.Tools;
 using Xunit;
 
@@ -116,6 +117,103 @@ public sealed class ContainerIsolationTests
         {
             Environment.SetEnvironmentVariable("CANARY_SECRET", null);
             Environment.SetEnvironmentVariable("CANARY_FILE", null);
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    // A project without SDK, so that nothing is restored: the target runs the script that a hostile repository would.
+    private const string LimitsProject = """
+        <Project>
+          <Target Name="Attack">
+            <Exec Command="sh attack.sh" IgnoreExitCode="true" />
+          </Target>
+        </Project>
+        """;
+
+    private static (ContainerCodeRunner Code, string Folder, string Root) Limits(
+        IProcessRunner runner, string script, string memory = "2g", int processes = 512)
+    {
+        var root = Directory.CreateTempSubdirectory("repo-auditor-limits-").FullName;
+        var folder = Path.Combine(root, "audited-code");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "Limits.proj"), LimitsProject);
+        File.WriteAllText(Path.Combine(folder, "attack.sh"), script.ReplaceLineEndings("\n"));
+        var packages = Directory.CreateDirectory(Path.Combine(root, "packages")).FullName;
+        var reports = Directory.CreateDirectory(Path.Combine(root, "audited-code-tests")).FullName;
+        var settings = Fixtures.Checklist.Execution.Isolation;
+        var limited = new IsolationSettings { Image = settings.Image, PackageHosts = settings.PackageHosts, Memory = memory, Cpus = settings.Cpus, Processes = processes };
+        return (new ContainerCodeRunner(runner, limited, folder, packages, reports), folder, root);
+    }
+
+    private static string Containers(IProcessRunner runner) =>
+        runner.Run("docker", ["ps", "-a", "--filter", "name=repo-auditor-run-", "--format", "{{.Names}}"]).Output.Trim();
+
+    [Fact]
+    public void A_step_that_takes_too_long_is_stopped_and_nothing_is_left_running()
+    {
+        var runner = new ProcessRunner(TimeSpan.FromSeconds(8));
+        var (code, _, root) = Limits(runner, "sleep 300\n");
+        try
+        {
+            using (code)
+            {
+                Assert.Throws<ToolUnavailableException>(() => code.Dotnet(CodeNetwork.None, ["msbuild", "Limits.proj", "-t:Attack"]));
+            }
+
+            Assert.Equal("", Containers(runner));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void A_step_that_asks_for_more_memory_than_its_limit_is_killed()
+    {
+        var runner = new ProcessRunner(TimeSpan.FromMinutes(5));
+
+        // The shell holds 600 MB in a variable, and the limit is 256 MB.
+        var (code, _, root) = Limits(runner, "x=$(head -c 600000000 /dev/zero | tr '\\0' a)\nprintf %s \"$x\" | wc -c > size.txt\n", memory: "256m");
+        try
+        {
+            using (code)
+            {
+                code.Dotnet(CodeNetwork.None, ["msbuild", "Limits.proj", "-t:Attack", "-v:minimal"]);
+
+                // The kernel kills the shell that holds the data, so it never gets to write how much it held.
+                Assert.False(File.Exists(Path.Combine(root, "audited-code", "size.txt")), "the code held more memory than its limit allows");
+            }
+
+            Assert.Equal("", Containers(runner));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void A_step_cannot_start_more_processes_than_its_limit()
+    {
+        var runner = new ProcessRunner(TimeSpan.FromMinutes(5));
+
+        // 600 background processes, and the limit is 200: the shell cannot fork before it gets there.
+        var script = "i=0\nwhile [ $i -lt 600 ]; do sleep 20 & i=$((i+1)); done\necho all-started > all.txt\n";
+        var (code, folder, root) = Limits(runner, script, processes: 200);
+        try
+        {
+            using (code)
+            {
+                var result = code.Dotnet(CodeNetwork.None, ["msbuild", "Limits.proj", "-t:Attack", "-v:minimal"]);
+                Assert.Contains("Cannot fork", result.Output + result.Error);
+                Assert.False(File.Exists(Path.Combine(folder, "all.txt")), "the code started more processes than its limit allows");
+            }
+
+            Assert.Equal("", Containers(runner));
+        }
+        finally
+        {
             Directory.Delete(root, recursive: true);
         }
     }

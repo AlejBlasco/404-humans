@@ -167,7 +167,7 @@ The evals live in `agents/repo-auditor/evals` and are described in [its README](
 
 ## Known limitations
 
-- With `--allow-code-execution`, building and testing runs the audited code in containers: a copy of the repository, no variables, no credentials, no network except the package hosts for the restore. Limits of memory and processes are applied but their effect on a hostile project was not tested. Projects for Windows only and tests that start containers are `not verified`. `npm audit` (SEC-3) is not yet in a container. `--unsafe-host-execution` keeps the old behavior, without isolation.
+- With `--allow-code-execution`, building and testing runs the audited code in containers: a copy of the repository, no variables, no credentials, no network except the package hosts for the restore. Limits of memory, processes and time are tested with the real engine. Projects for Windows only and tests that start containers are `not verified`. `npm audit` (SEC-3) is not yet in a container. `--unsafe-host-execution` keeps the old behavior, without isolation.
 - Checks that read GitHub or vulnerability data can change between two runs on the same commit.
 - Only .NET and `kit-docs` repositories are covered.
 - Presence checks do not judge the quality of what they find.

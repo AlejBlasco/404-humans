@@ -95,10 +95,29 @@ Option A is not enough, as the prototype shows: the restore is the step with the
 |---|---|---|---|
 | A flaw of the container runtime or of the shared kernel lets the code escape | Low | High: the host is exposed | Document it as a limit. Keep the engine updated. Revisit if an advisory affects the pinned images |
 | Hostile code sends data out through an allowed host | Low | Low: it only holds a copy of the audited repository | The proxy log shows the requests. Allowed hosts are data in `checklist.yaml` |
-| Limits of memory and processes do not stop a hostile project | Medium | Medium: a slow or unstable machine | The limits were applied in the prototype, but a run that exceeds them was not provoked. Test it in the implementation |
+| Limits of memory and processes do not stop a hostile project | Low | Medium: a slow or unstable machine | Tested with the real engine (`ContainerIsolationTests`): a step that holds 600 MB under a 256 MB limit is killed, a step that starts 600 processes under a limit of 200 cannot fork, and a step that exceeds the time limit is stopped and its container removed. Tested on Docker Desktop for Windows and on the Ubuntu runner of the CI; not on a Linux workstation with another engine |
 | A repository restores from a private feed and fails | Medium | Low: `not verified` | The reason names the host that was refused |
 | `dotnet` formats or writes as root into the mounted folder on Linux hosts | Medium | Low | Run with the user of the host. The prototype ran on Windows and did not show it |
-| Results differ from the run on the host | Medium | Medium: scores are not comparable | Compare both on the reference repositories and explain the differences before release |
+| Results differ from the run on the host | Medium | Medium: scores are not comparable | Compared on this repository (see Verification) and explained. A second repository with its own tests would give more confidence |
+
+## Verification
+
+Run with `--no-llm --allow-code-execution` on this repository at `90a3820`, in containers and with `--unsafe-host-execution`, one run each, on the same machine:
+
+| | Containers | Host |
+|---|---|---|
+| Score | 46 of 100 | 54 of 100 |
+| TST-1, TST-4 | `not verified`: `NU1301` | pass |
+| Every other check | same result | same result |
+| Duration | 390 s | 667 s |
+
+The two checks differ because 8 of the 360 tests of the tool cannot pass inside the container: 6 need a container engine (the secret scan tests and `ContainerIsolationTests`) and 2 restore packages with no network. This is the case that the decision accepts: a test that needs a service the container does not have makes the check `not verified`, never a failure. The reason that the report gives is `NU1301`, which names the symptom and not the cause; improving the message is left open.
+
+On the seeded hostile repository, the run in containers passes TST-1 and the run on the host fails it, because the hostile code sees the secret and the file of the host.
+
+Only one real repository was compared. The cases of the evals are synthetic and cannot be built, so they say nothing about this.
+
+Limits, tested with the real engine and the same flags as the runner: memory (a hog of 600 MB under 256 MB is killed), processes (600 background processes under a limit of 200 fail to fork) and time (a step over the limit is stopped, its container removed and nothing is left).
 
 ## Principles applied
 
