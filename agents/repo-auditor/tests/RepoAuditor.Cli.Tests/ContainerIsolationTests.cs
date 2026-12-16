@@ -179,9 +179,17 @@ public sealed class ContainerIsolationTests
         {
             using (code)
             {
-                code.Dotnet(CodeNetwork.None, ["msbuild", "Limits.proj", "-t:Attack", "-v:minimal"]);
+                try
+                {
+                    code.Dotnet(CodeNetwork.None, ["msbuild", "Limits.proj", "-t:Attack", "-v:minimal"]);
+                }
+                catch (ToolUnavailableException exception) when (exception.Message.StartsWith("The code was stopped because it used more than its limits", StringComparison.Ordinal))
+                {
+                    // The kernel can pick msbuild itself instead of the shell that holds the data, and then the
+                    // container exits with 137. The limit worked in both cases, which is what this test shows.
+                }
 
-                // The kernel kills the shell that holds the data, so it never gets to write how much it held.
+                // The kernel kills a process, so the shell never gets to write how much it held.
                 Assert.False(File.Exists(Path.Combine(root, "audited-code", "size.txt")), "the code held more memory than its limit allows");
             }
 
